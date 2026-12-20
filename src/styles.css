@@ -133,3 +133,50 @@ input:disabled { opacity: 0.45; }
 @media (prefers-reduced-motion: reduce) {
   *, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---- Timer panel ---- */
+button.ghost { background: #3e2f4a; color: var(--ink); }
+
+.sessions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 16px;
+  font-size: 14px;
+  color: var(--mute);
+}
+.dots { display: flex; gap: 6px; }
+.dots i {
+  width: 14px;
+  height: 14px;
+  background: #3e2f4a;
+  border: 2px solid var(--edge);
+}
+.dots i.on { background: var(--pink); }
+
+.lengths { margin-top: 14px; border-top: 2px solid #3e2f4a; padding-top: 10px; }
+.lengths summary {
+  cursor: pointer;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  color: var(--mute);
+  font-size: 15px;
+}
+.lengths summary:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+.lengths .fields { display: grid; gap: 8px; margin: 8px 0 14px; }
+.lengths label { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.minutes { display: flex; align-items: center; gap: 8px; color: var(--mute); }
+.lengths input {
+  width: 4.5em;
+  min-height: 40px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  background: #1b1424;
+  border: 3px solid var(--edge);
+  padding: 0 8px;
+  text-align: right;
+}

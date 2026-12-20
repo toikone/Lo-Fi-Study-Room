@@ -18,12 +18,20 @@ npm run build    # production build in dist/
   - `src/room/effects.js` draws everything that moves each frame: rain, lamp flicker, steam, the clock, the sleeping pet.
   - `src/room/draw.js` holds the pixel helpers (rects, lines, polygons, sprites from text grids).
   - `src/room/palette.js` holds every colour in one place.
+- `src/timer/useTimer.js` is the focus timer. It stores an end time instead of counting ticks, so it stays accurate in a background tab, and saves itself to the browser so a reload carries on. `src/timer/chime.js` makes the end-of-session chime with Web Audio.
 - `src/ui/` holds the framed pixel panels under the room.
+
+## The timer
+
+- Focus 25 min, short break 5 min, and a long 15-min break after every 4 focus sessions. All three lengths can be changed.
+- A finished focus session rolls straight into its break; the next focus waits for you.
+- The sky tells the time: focus drifts from deep night to pink pre-dawn, breaks bring the sunrise and morning, and the next focus brings the night back.
+- The wall clock and the browser tab show the time left. <kbd>Space</kbd> starts and pauses.
 
 ## Roadmap
 
 - [x] **1. Room:** React + Vite set up; room drawn with animated rain, lamp, steam and a sleeping cat; rain slider
-- [ ] **2. Timer:** focus/break cycles; the sky shifts as a session runs; the wall clock shows the time left
+- [x] **2. Timer:** focus/break cycles; the sky shifts as a session runs; the wall clock shows the time left
 - [ ] **3. Pets:** cat, dog and hamster as swappable characters with six moods; they roam the floor, desk, sill and shelf on their own
 - [ ] **4. Sounds:** ambient mixer (rain, café, fire, thunder, wind) with presets
 - [ ] **5. Progress:** heart meter, unlocks (accessories and room items), streaks, daily gifts

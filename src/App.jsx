@@ -1,37 +1,53 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Room from './room/Room.jsx'
 import Panel from './ui/Panel.jsx'
+import TimerPanel from './ui/TimerPanel.jsx'
+import { useTimer, formatTime, MODES } from './timer/useTimer.js'
 
-// Phase 1: the room is live (rain, lamp, steam, sleeping cat) and the rain
-// slider works. The other controls are laid out and get wired up in later steps.
+const APP_NAME = 'Lo-Fi Study Room'
+
+// The room is live (rain, lamp, steam, sleeping cat), the timer drives the
+// wall clock and the sky, and the rain slider works. Sounds, pets and music
+// are laid out and get wired up in later steps.
 export default function App() {
   const [rain, setRain] = useState(70)
+  const timer = useTimer()
+  const { mode, remaining, duration, progress, toggle } = timer
+  const time = formatTime(remaining)
+
+  // Focus: night drifting to pre-dawn (0 -> 1). Breaks: pre-dawn to morning (1 -> 2).
+  const sky = mode === 'focus' ? progress : 1 + progress
+
+  // Show the time left in the browser tab while a session is under way.
+  useEffect(() => {
+    document.title = remaining < duration ? `${time} ${MODES[mode].label} | ${APP_NAME}` : APP_NAME
+  }, [time, mode, remaining, duration])
+
+  // Space starts and pauses the timer (unless you're typing or on a button).
+  useEffect(() => {
+    const onKey = e => {
+      if (e.code !== 'Space' || e.repeat) return
+      if (e.target.closest('input, textarea, select, button, summary, [contenteditable]')) return
+      e.preventDefault()
+      toggle()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [toggle])
 
   return (
     <div className="app">
       <header>
-        <h1>Lo-Fi Study Room</h1>
+        <h1>{APP_NAME}</h1>
         <button type="button" disabled title="Arrives in step 3">Pets</button>
       </header>
 
       <div className="frame">
-        <Room clock="25:00" rain={rain / 100} />
+        <Room clock={time} rain={rain / 100} sky={sky} />
       </div>
 
       <div className="panels">
-        <Panel title="Timer">
-          <div className="timer">
-            <div>
-              <span className="label">Focus</span>
-              <b className="big">25:00</b>
-            </div>
-            <div className="row">
-              <button type="button" disabled>Start</button>
-              <button type="button" disabled>Skip</button>
-            </div>
-          </div>
-          <p className="soon">The timer arrives in step 2.</p>
-        </Panel>
+        <TimerPanel timer={timer} />
 
         <Panel title="Sounds">
           <label className="slider" htmlFor="rain">

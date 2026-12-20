@@ -88,3 +88,14 @@ export function drawSleeper(g, frames, x, y, t) {
   }
   g.globalAlpha = 1
 }
+
+// ---- Daylight -----------------------------------------------------------
+// day 0..1: a soft patch of sunlight from the window across the wall and
+// floor, and the whole room lifting slightly.
+export function drawDaylight(g, day) {
+  if (day <= 0) return
+  g.globalCompositeOperation = 'lighter'
+  rect(g, 0, 0, 320, 180, `rgba(40,32,36,${(0.22 * day).toFixed(3)})`)
+  poly(g, [[22, 106], [126, 106], [178, 180], [52, 180]], `rgba(110,90,50,${(0.16 * day).toFixed(3)})`)
+  g.globalCompositeOperation = 'source-over'
+}

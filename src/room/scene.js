@@ -14,39 +14,85 @@ export const FLOOR_TOP = 136
 export const MUG = { x: 196, y: 101 }
 export const LAMP_MOUTH = { x0: 265, x1: 279, y: 87 }
 
-export function buildSky() {
+// The sky through the window at three times of day. buildSky(t) blends
+// between them: t = 0 night, 1 pre-dawn, 2 morning.
+const SKIES = [
+  { bands: [C.sky1, C.sky2, C.sky3, C.sky4], far: C.cityFar, near: C.cityNear, stars: 1, lit: 0.3, moon: 1, sun: 0 },
+  { bands: ['#1f2150', '#3b3473', '#7a4f86', '#d9848a'], far: '#2a2350', near: '#1a1636', stars: 0.4, lit: 0.2, moon: 0.7, sun: 0 },
+  { bands: ['#6f9be0', '#8fb4ea', '#bcd0ef', '#f4d6b0'], far: '#8394c4', near: '#5f6d9e', stars: 0, lit: 0.02, moon: 0, sun: 1 },
+]
+
+const hexToRgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
+const mix = (a, b, k) => {
+  const [r1, g1, b1] = hexToRgb(a), [r2, g2, b2] = hexToRgb(b)
+  const m = (p, q) => Math.round(p + (q - p) * k).toString(16).padStart(2, '0')
+  return `#${m(r1, r2)}${m(g1, g2)}${m(b1, b2)}`
+}
+
+function skyAt(t) {
+  const i = Math.min(1, Math.floor(t))
+  const k = Math.min(1, Math.max(0, t - i))
+  const a = SKIES[i], b = SKIES[i + 1]
+  const num = key => a[key] + (b[key] - a[key]) * k
+  return {
+    bands: a.bands.map((col, n) => mix(col, b.bands[n], k)),
+    far: mix(a.far, b.far, k),
+    near: mix(a.near, b.near, k),
+    stars: num('stars'), lit: num('lit'), moon: num('moon'), sun: num('sun'),
+  }
+}
+
+export function buildSky(t = 0) {
   const [c, g] = makeLayer()
   const { x, y, w, h } = GLASS
+  const sky = skyAt(Math.min(2, Math.max(0, t)))
+  // Same seed every time, so stars and windows stay put while the light changes.
   const rand = rng(7)
 
   // Sky bands with a one-row checker dither between them.
-  const bands = [[C.sky1, 0], [C.sky2, 26], [C.sky3, 46], [C.sky4, 60]]
-  bands.forEach(([col, top], i) => {
-    const next = bands[i + 1]?.[1] ?? h
+  const tops = [0, 22, 38, 50]
+  sky.bands.forEach((col, i) => {
+    const top = tops[i], next = tops[i + 1] ?? h
     rect(g, x, y + top, w, next - top, col)
-    if (i > 0) for (let px = x + ((top / 2) % 2); px < x + w; px += 2) rect(g, px, y + top, 1, 1, bands[i - 1][0])
+    if (i > 0) for (let px = x + ((top / 2) % 2); px < x + w; px += 2) rect(g, px, y + top, 1, 1, sky.bands[i - 1])
   })
 
-  // Stars.
+  // Stars fade out towards morning.
+  g.globalAlpha = sky.stars
   for (let i = 0; i < 22; i++) rect(g, x + Math.floor(rand() * w), y + Math.floor(rand() * 34), 1, 1, C.star)
+  g.globalAlpha = 1
 
-  // Crescent moon.
-  disc(g, 104, 33, 6, C.moon)
-  disc(g, 107, 31, 5, C.sky1)
+  // Crescent moon (the dark disc cuts the crescent out of the sky colour).
+  if (sky.moon > 0.05) {
+    g.globalAlpha = sky.moon
+    disc(g, 104, 33, 6, C.moon)
+    g.globalAlpha = 1
+    disc(g, 107, 31, 5, sky.bands[0])
+  }
 
-  // Two rows of skyline; far buildings are lighter, near ones darker.
+  // The sun rises from behind the city.
   const bottom = y + h
+  if (sky.sun > 0) {
+    const sunY = Math.round(bottom + 4 - sky.sun * 48)
+    g.globalAlpha = 0.35
+    disc(g, 51, sunY, 11, '#ffe9b8')
+    g.globalAlpha = 1
+    disc(g, 51, sunY, 7, '#fff1c4')
+  }
+
+  // Two rows of skyline; lit windows switch off as it gets light.
   const far = [[28, 10, 24], [38, 8, 32], [46, 12, 20], [58, 9, 36], [67, 14, 26], [81, 7, 40], [88, 12, 22], [100, 8, 30], [108, 13, 18]]
   const near = [[28, 14, 12], [44, 9, 17], [55, 12, 9], [72, 11, 15], [86, 9, 11], [97, 13, 14], [112, 9, 10]]
   for (const [bx, bw, bh] of far) {
-    rect(g, bx, bottom - bh, bw, bh, C.cityFar)
+    rect(g, bx, bottom - bh, bw, bh, sky.far)
     for (let wy = bottom - bh + 3; wy < bottom - 2; wy += 3)
       for (let wx = bx + 2; wx < bx + bw - 1; wx += 2)
-        if (rand() < 0.28) rect(g, wx, wy, 1, 1, C.litWindow)
+        if (rand() < sky.lit) rect(g, wx, wy, 1, 1, C.litWindow)
   }
   for (const [bx, bw, bh] of near) {
-    rect(g, bx, bottom - bh, bw, bh, C.cityNear)
-    if (rand() < 0.7) rect(g, bx + 2 + Math.floor(rand() * (bw - 4)), bottom - bh + 3, 1, 1, C.litWindow)
+    rect(g, bx, bottom - bh, bw, bh, sky.near)
+    const roll = rand(), spot = rand()
+    if (roll < sky.lit * 2.3) rect(g, bx + 2 + Math.floor(spot * (bw - 4)), bottom - bh + 3, 1, 1, C.litWindow)
   }
   return c
 }
