@@ -1,0 +1,66 @@
+// One shared palette, taken from the concept sheet.
+export const C = {
+  wall: '#4a3557',
+  wallStripe: '#503a5e',
+  wallShade: '#3d2a4a',
+  trim: '#3a2742',
+  trimLight: '#5a4468',
+  floor: '#7a4c2e',
+  floorLight: '#8a5836',
+  floorLine: '#5c3720',
+
+  woodLight: '#cf9463',
+  wood: '#b0764a',
+  woodMid: '#8a5636',
+  woodDark: '#6e4628',
+
+  frame: '#9a6a42',
+  frameLight: '#c08a58',
+  frameDark: '#6e4628',
+  sill: '#c08a58',
+  sillLight: '#d9a674',
+
+  sky1: '#141a3a',
+  sky2: '#1d2448',
+  sky3: '#28325f',
+  sky4: '#353b72',
+  cityFar: '#1a2044',
+  cityNear: '#0f1430',
+  litWindow: '#ffd27a',
+  star: '#fff6d0',
+  moon: '#f6e7a6',
+  rain: '#9ab8f0',
+
+  panel: '#2a1f33',
+  panelDark: '#1b1424',
+  edge: '#120c18',
+  pink: '#ff8fa3',
+  pinkGhost: '#3e2440',
+
+  lamp: '#e5b85a',
+  lampLight: '#f5d98a',
+  lampDark: '#b88a32',
+  lampMetal: '#2f2a35',
+  lampMetalLight: '#4a4352',
+  bulb: '#fff1c4',
+
+  radio: '#d8c3a0',
+  radioLight: '#efe0c4',
+  radioDark: '#a8916c',
+  radioGrill: '#8a7458',
+  knob: '#5a4a3a',
+  screen: '#3a2f2a',
+  antenna: '#9a9aa8',
+
+  mug: '#f0e6e0',
+  mugShade: '#c9bdb8',
+  tea: '#6a3a2a',
+  steam: '#e8dcef',
+
+  leaf: '#6cb35e',
+  leafDark: '#4a8a44',
+  pot: '#c9643c',
+  potLight: '#e07a4c',
+
+  books: ['#c95b5b', '#5d8fd0', '#e0b04a', '#6cc0a8', '#9a7fd0'],
+}
