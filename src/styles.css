@@ -126,26 +126,27 @@ input { user-select: text; -webkit-user-select: text; }
 .pop-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 2px;
   margin-bottom: 10px;
 }
-.pop-head h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.pop-head h2 { flex: 1; margin: 0; font-size: 18px; font-weight: 600; }
 
-button.close {
+button.icon-button {
+  display: grid;
+  place-items: center;
   min-height: 0;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   padding: 0;
-  font-size: 22px;
-  line-height: 1;
   background: none;
   color: var(--mute);
   border: 0;
   box-shadow: none;
 }
-button.close:hover { color: var(--ink); }
-button.close:active { transform: none; }
+button.icon-button:hover { color: var(--ink); }
+button.icon-button:active { transform: none; }
+button.icon-button[aria-pressed='true'] { color: var(--pink); }
+@media (pointer: coarse) { button.icon-button { width: 44px; height: 44px; } }
 
 /* ---- First-visit tip ---- */
 .hint {
@@ -273,6 +274,7 @@ button.ghost { background: #3e2f4a; color: var(--ink); }
 .pick span { font-weight: 600; font-size: 15px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; max-width: 100%; white-space: nowrap; }
 .pick small { font-size: 13px; color: var(--mute); line-height: 1.2; }
 .pick.on { background: #4f3a5e; border-color: var(--pink); box-shadow: 3px 3px 0 var(--edge); }
+.pick.on small { color: #d6c8e0; } /* 6.3:1 on the selected card */
 .pick:active { transform: none; }
 .preview {
   height: 48px;
@@ -318,16 +320,28 @@ button.chip {
 }
 button.chip.on { background: #4f3a5e; border-color: var(--pink); }
 button.chip:active { transform: none; }
-button.mute { margin-top: 12px; width: 100%; }
-button.mute kbd {
+@media (pointer: coarse) { button.chip { min-height: 44px; } }
+
+.name-field input::placeholder { color: #9a88aa; } /* 5.5:1 on the field */
+
+.problem {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  font-size: 14px;
+  color: var(--ink);
+  background: #4a2a3a;
+  border: 2px solid var(--pink);
+}
+
+.keys { margin: 14px 0 0; font-size: 13px; color: var(--mute); }
+.keys kbd {
   font: inherit;
   font-size: 12px;
-  color: var(--mute);
+  color: var(--ink);
   border: 2px solid var(--edge);
+  background: #3e2f4a;
   padding: 0 4px;
-  margin-left: 6px;
 }
-@media (hover: none) { button.mute kbd { display: none; } }
 
 /* ---- Radio ---- */
 .deck { display: flex; align-items: center; gap: 12px; }
@@ -344,9 +358,8 @@ button.mute kbd {
   width: 76px;
   height: 46px;
   padding: 0 9px;
-  background: #d8c3a0;
+  background: linear-gradient(#d8c3a0 0 calc(100% - 10px), #a8916c 0); /* label, then the tape's lower body */
   border: 3px solid var(--edge);
-  box-shadow: inset 0 -10px 0 #a8916c;
 }
 .tape .window { flex: 1; height: 12px; background: #3a2f2a; border: 2px solid #8a7458; }
 .reel {

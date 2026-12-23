@@ -5,6 +5,7 @@ import TimerControls from './ui/TimerControls.jsx'
 import SoundControls from './ui/SoundControls.jsx'
 import { useSounds } from './sound/useSounds.js'
 import RadioControls from './ui/RadioControls.jsx'
+import MuteButton from './ui/MuteButton.jsx'
 import { useRadio } from './music/useRadio.js'
 import PetControls from './ui/PetControls.jsx'
 import { useTimer, formatTime, MODES } from './timer/useTimer.js'
@@ -33,7 +34,7 @@ function loadPet() {
 // and the portrait picks your pet. Their controls only appear when you click them.
 export default function App() {
   const sounds = useSounds()
-  const { levels, muted, toggleMute } = sounds
+  const { levels, muted, problem, toggleMute } = sounds
   const radio = useRadio()
   const [hover, setHover] = useState(null)
   const [open, setOpen] = useState(null) // { id, el }
@@ -124,6 +125,7 @@ export default function App() {
   ]
 
   const touch = window.matchMedia('(hover: none)').matches
+  const muteButton = <MuteButton muted={muted} onToggle={toggleMute} />
 
   return (
     <>
@@ -135,7 +137,8 @@ export default function App() {
         rain={levels.rain / 100}
         wind={levels.wind / 100}
         fire={levels.fire / 100}
-        music={radio.playing && !muted}
+        music={radio.playing && !muted && !problem}
+        muted={muted}
         sky={sky}
         spots={spots}
         hover={open ? null : hover}
@@ -153,27 +156,33 @@ export default function App() {
       {open?.id === 'clock' && (
         <Popover anchor={open.el} title="Timer" onClose={close}>
           <TimerControls timer={timer} />
+          {!touch && (
+            <p className="keys">
+              <kbd>Space</kbd> start or pause · <kbd>M</kbd> mute · <kbd>Esc</kbd> close a panel
+            </p>
+          )}
         </Popover>
       )}
 
       {[['window', 'Weather', ['rain', 'thunder', 'wind']], ['stove', 'Fire', ['fire']], ['mug', 'Café', ['cafe']]].map(
         ([id, title, ids]) => open?.id === id && (
-          <Popover key={id} anchor={open.el} title={title} onClose={close}>
+          <Popover key={id} anchor={open.el} title={title} onClose={close} actions={muteButton}>
             <SoundControls
               ids={ids}
+              withMixes={id === 'window'}
               levels={levels}
-              muted={muted}
+              custom={sounds.custom}
+              problem={problem}
               onLevel={sounds.setLevel}
               onMix={sounds.setMix}
-              onMute={toggleMute}
             />
           </Popover>
         ),
       )}
 
       {open?.id === 'radio' && (
-        <Popover anchor={open.el} title="Radio" onClose={close}>
-          <RadioControls radio={radio} />
+        <Popover anchor={open.el} title="Radio" onClose={close} actions={muteButton}>
+          <RadioControls radio={radio} problem={problem} />
         </Popover>
       )}
 

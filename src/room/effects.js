@@ -58,6 +58,16 @@ export function drawRadioPlaying(g, t) {
   g.globalAlpha = 1
 }
 
+// ---- Muted: a small crossed-out speaker above the radio ---------------------------
+const MUTED = ['000100000', '001100000', '111101010', '111100100', '111101010', '001100000', '000100000']
+let mutedSprite
+export function drawMuted(g) {
+  mutedSprite ??= makeSprite(MUTED, { 1: C.pink })
+  rect(g, 216, 80, 13, 11, C.edge)
+  rect(g, 217, 81, 11, 9, C.panelDark)
+  g.drawImage(mutedSprite, 218, 82)
+}
+
 // ---- Lightning ------------------------------------------------------------
 // How bright a flash is, `age` seconds after it struck: a double flicker, then a fade.
 export function flashAmount(age, strength) {

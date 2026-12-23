@@ -1,13 +1,15 @@
-import { SOUNDS } from '../sound/engine.js'
-import { MIXES } from '../sound/useSounds.js'
+import { SOUNDS, PROBLEMS } from '../sound/engine.js'
+import { MIXES, mixOf, sameLevels } from '../sound/useSounds.js'
 
-const same = (a, b) => Object.keys(SOUNDS).every(id => (a[id] ?? 0) === (b[id] ?? 0))
-
-// Sliders for some of the ambient sounds, plus ready-made mixes and mute.
-// The window opens rain, thunder and wind; the stove fire; the mug café.
-export default function SoundControls({ ids, levels, muted, onLevel, onMix, onMute }) {
+// Sliders for the sounds that belong to the object you clicked: the window
+// has rain, thunder and wind (and the ready-made mixes), the stove has the
+// fire, the mug has the café. Moving a slider saves "Your mix".
+export default function SoundControls({ ids, withMixes, levels, custom, problem, onLevel, onMix }) {
+  const current = mixOf(levels, custom)
+  const customIsPreset = MIXES.some(m => sameLevels(custom, m.levels))
   return (
     <>
+      {problem && <p className="problem" role="status">{PROBLEMS[problem]}</p>}
       <div className="sliders">
         {ids.map(id => (
           <label key={id} className="slider" htmlFor={`sound-${id}`}>
@@ -18,29 +20,41 @@ export default function SoundControls({ ids, levels, muted, onLevel, onMix, onMu
               min="0"
               max="100"
               value={levels[id]}
+              aria-valuetext={levels[id] === 0 ? 'off' : String(levels[id])}
               onChange={e => onLevel(id, +e.target.value)}
             />
-            <span>{levels[id]}</span>
+            <span>{levels[id] === 0 ? 'off' : levels[id]}</span>
           </label>
         ))}
       </div>
-      <div className="mixes" role="group" aria-label="Mixes">
-        <small>Mixes</small>
-        {MIXES.map(m => (
-          <button
-            key={m.id}
-            type="button"
-            className={`chip${same(levels, m.levels) ? ' on' : ''}`}
-            aria-pressed={same(levels, m.levels)}
-            onClick={() => onMix(m.levels)}
-          >
-            {m.label}
-          </button>
-        ))}
-      </div>
-      <button type="button" className="ghost mute" aria-pressed={muted} onClick={onMute}>
-        {muted ? 'Sound off: turn on' : 'Mute all'} <kbd>M</kbd>
-      </button>
+      {withMixes ? (
+        <div className="mixes" role="group" aria-label="Mixes">
+          <small>Mixes</small>
+          {custom && !customIsPreset && (
+            <button
+              type="button"
+              className={`chip${current?.id === 'custom' ? ' on' : ''}`}
+              aria-pressed={current?.id === 'custom'}
+              onClick={() => onMix(custom)}
+            >
+              Your mix
+            </button>
+          )}
+          {MIXES.map(m => (
+            <button
+              key={m.id}
+              type="button"
+              className={`chip${current?.id === m.id ? ' on' : ''}`}
+              aria-pressed={current?.id === m.id}
+              onClick={() => onMix(m.levels)}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+      ) : (
+        current && ids.some(id => levels[id] > 0) && <p className="soon">Playing as part of {current.id === 'custom' ? 'your mix' : `the ${current.label} mix`}. Mixes are in the window.</p>
+      )}
     </>
   )
 }

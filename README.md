@@ -50,7 +50,7 @@ npm run build    # production build in dist/
 | Portrait | Your pet's picture. Click it to switch between the cat, dog and hamster, or rename them. |
 | The pet | Click it to pet it. Click anywhere else in the room and it comes over. |
 
-Every sound panel also has ready-made mixes (Rainy night, Storm, Cabin, Café, Quiet) and a mute button; <kbd>M</kbd> mutes and unmutes from anywhere. Sound starts after your first click or key press, because browsers don't allow it sooner.
+The window also has ready-made mixes (Rainy night, Storm, Cabin, Café, Clear night). Moving any slider saves **Your mix**, so trying a ready-made one never loses the levels you tuned. The speaker in each sound panel's header mutes everything, and <kbd>M</kbd> does the same from anywhere; while muted, a crossed-out speaker shows above the radio. Sound starts after your first click or key press, because browsers don't allow it sooner; if the browser can't play sound at all, the panels say so.
 
 Hover (or tab to) anything clickable to see its name. Panels close with Esc, the × button, or a click on the room. A one-time tip points first-time visitors at the clock.
 

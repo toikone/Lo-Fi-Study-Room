@@ -28,6 +28,34 @@ let thunderRolls = null // [near, far] buffers, once made
 let nextStrike = null
 let ticker = null
 
+export const PROBLEMS = {
+  unsupported: "This browser can't play sound.",
+  blocked: 'Your browser is holding the sound back. Click anywhere in the room to let it play.',
+  failed: "Some sounds couldn't be made in this browser.",
+}
+
+// Something keeping sound from playing, for the panels to explain:
+//   'unsupported' - no Web Audio in this browser
+//   'blocked'     - the browser is holding audio back (it needs another click)
+//   'failed'      - a sound couldn't be made
+let problem = null
+const failed = new Set()
+const problemListeners = new Set()
+function setProblem(next) {
+  if (next === problem) return
+  problem = next
+  for (const fn of problemListeners) fn(problem)
+}
+export function onSoundProblem(fn) {
+  problemListeners.add(fn)
+  fn(problem)
+  return () => problemListeners.delete(fn)
+}
+function checkAudio(ctx) {
+  if (ctx.state !== 'running') setProblem('blocked')
+  else setProblem(failed.size ? 'failed' : null)
+}
+
 const between = (a, b) => a + Math.random() * (b - a)
 const volume = v => (v / 100) ** 2 // sliders feel more even this way
 
@@ -40,8 +68,14 @@ function toBuffer(ctx, data) {
 // Called on the first click or key press (browsers need one before sound).
 export function startAudio() {
   const ctx = unlockAudio()
-  if (!ctx) return
+  if (!ctx) {
+    setProblem('unsupported')
+    return
+  }
   if (!master) {
+    ctx.addEventListener('statechange', () => checkAudio(ctx))
+    // resume() can take a moment; only call it blocked if it never starts.
+    setTimeout(() => checkAudio(ctx), 1500)
     master = ctx.createGain()
     master.gain.value = muted ? 0 : 1
     const limiter = ctx.createDynamicsCompressor()
@@ -86,7 +120,11 @@ function apply() {
     thunderRolls = []
     Promise.all([synth.thunder(true), synth.thunder(false), synth.thunder(false)])
       .then(rolls => { thunderRolls = rolls.map(r => toBuffer(ctx, r)) })
-      .catch(e => console.warn('Could not make thunder', e))
+      .catch(e => {
+        console.warn('Could not make thunder', e)
+        failed.add('thunder')
+        setProblem('failed')
+      })
   }
 }
 
@@ -100,6 +138,8 @@ async function makeLoop(ctx, id) {
     src.start(0, Math.random() * buf.duration)
   } catch (e) {
     console.warn(`Could not make the ${id} sound`, e)
+    failed.add(id)
+    setProblem('failed')
   }
 }
 

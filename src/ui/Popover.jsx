@@ -4,8 +4,9 @@ const MARGIN = 12
 
 // A small pixel panel that opens next to the thing you clicked in the room
 // (anchor = that button). It sits below the object if there's room, above
-// it otherwise, and closes with Esc or the × button.
-export default function Popover({ anchor, title, onClose, children }) {
+// it otherwise, and closes with Esc or the × button. `actions` go in the
+// header beside the close button (e.g. the mute switch).
+export default function Popover({ anchor, title, onClose, actions, children }) {
   const ref = useRef(null)
   const [pos, setPos] = useState(null)
 
@@ -54,7 +55,15 @@ export default function Popover({ anchor, title, onClose, children }) {
     >
       <div className="pop-head">
         <h2>{title}</h2>
-        <button type="button" className="close" aria-label="Close" onClick={() => onClose(true)}>×</button>
+        {actions}
+        <button type="button" className="icon-button" aria-label="Close" onClick={() => onClose(true)}>
+          <svg viewBox="0 0 7 7" width="14" height="14" shapeRendering="crispEdges" aria-hidden="true">
+            {[0, 1, 2, 3, 4, 5, 6].flatMap(i => [
+              <rect key={`a${i}`} x={i} y={i} width="1" height="1" fill="currentColor" />,
+              <rect key={`b${i}`} x={6 - i} y={i} width="1" height="1" fill="currentColor" />,
+            ])}
+          </svg>
+        </button>
       </div>
       {children}
     </div>
