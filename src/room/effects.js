@@ -48,20 +48,52 @@ export function drawLampGlow(g, t) {
 }
 
 // ---- Wall clock ---------------------------------------------------------
-let lit, ghost
-export function drawClock(g, text) {
-  lit ??= digitSprites(C.pink)
-  ghost ??= digitSprites(C.pinkGhost)
+// state = { mode, running, started, cycle, longEvery }
+//   digits are pink during focus and mint during breaks,
+//   the colon blinks while running, the whole display pulses while paused,
+//   and a row of lights under the digits counts sessions to the long break.
+const CLOCK_COLORS = { focus: ['#ff8fa3', '#3e2440'], break: ['#8fe3c0', '#1f3a3a'] }
+const digitCache = {}
+const digitsIn = color => (digitCache[color] ??= digitSprites(color))
+
+export function drawClock(g, text, state, t) {
+  const [on, off] = CLOCK_COLORS[state.mode === 'focus' ? 'focus' : 'break']
+  const lit = digitsIn(on), ghost = digitsIn(off)
+  const paused = state.started && !state.running
   const glyphW = ch => (ch === ':' ? 1 : 3)
   const width = [...text].reduce((w, ch) => w + glyphW(ch) * 2 + 2, -2)
   let x = CLOCK.x + Math.floor((CLOCK.w - width) / 2)
   const y = CLOCK.y + 3
+
+  g.globalAlpha = paused ? 0.55 + 0.45 * Math.round((Math.sin(t * 4) + 1) / 2) : 1
   for (const ch of text) {
-    // Faint "88" behind each digit, like an old LCD.
+    // Faint "8" behind each digit, like an old LCD.
     if (ch !== ':') g.drawImage(ghost['8'], x, y, 6, 10)
-    if (lit[ch]) g.drawImage(lit[ch], x, y, glyphW(ch) * 2, 10)
+    const blinkOff = ch === ':' && state.running && Math.floor(t * 2) % 2 === 1
+    if (lit[ch] && !blinkOff) g.drawImage(lit[ch], x, y, glyphW(ch) * 2, 10)
     x += glyphW(ch) * 2 + 2
   }
+  g.globalAlpha = 1
+
+  // Session lights.
+  const n = state.longEvery
+  const lx = CLOCK.x + Math.floor((CLOCK.w - (n * 5 - 3)) / 2)
+  for (let i = 0; i < n; i++) rect(g, lx + i * 5, CLOCK.y + 15, 2, 2, i < state.cycle ? CLOCK_COLORS.focus[0] : CLOCK_COLORS.focus[1])
+}
+
+// ---- Hover pointer --------------------------------------------------------
+// A small bobbing arrow above whatever the cursor (or keyboard focus) is on.
+const ARROW = ['11111', '01110', '00100']
+let arrowSprite
+export function drawPointer(g, spot, t) {
+  if (!spot) return
+  arrowSprite ??= makeSprite(ARROW, { 1: C.pink })
+  const bob = Math.round((Math.sin(t * 5) + 1) * 1.5)
+  const x = Math.round(spot.x + spot.w / 2 - 2)
+  const y = spot.y - 7 - bob
+  rect(g, x - 1, y - 1, 7, 5, C.edge)
+  rect(g, x + 1, y + 3, 3, 1, C.edge)
+  g.drawImage(arrowSprite, x, y)
 }
 
 // ---- Steam from the mug -------------------------------------------------
@@ -91,11 +123,11 @@ export function drawSleeper(g, frames, x, y, t) {
 
 // ---- Daylight -----------------------------------------------------------
 // day 0..1: a soft patch of sunlight from the window across the wall and
-// floor, and the whole room lifting slightly.
-export function drawDaylight(g, day) {
+// floor, and the whole visible room (area) lifting slightly.
+export function drawDaylight(g, day, area) {
   if (day <= 0) return
   g.globalCompositeOperation = 'lighter'
-  rect(g, 0, 0, 320, 180, `rgba(40,32,36,${(0.22 * day).toFixed(3)})`)
+  rect(g, area.x, area.y, area.w, area.h, `rgba(40,32,36,${(0.22 * day).toFixed(3)})`)
   poly(g, [[22, 106], [126, 106], [178, 180], [52, 180]], `rgba(110,90,50,${(0.16 * day).toFixed(3)})`)
   g.globalCompositeOperation = 'source-over'
 }

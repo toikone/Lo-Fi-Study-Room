@@ -1,18 +1,29 @@
-// Builds the two static layers of the room once, at startup:
+// Builds the two static layers of the room:
 //   sky  - what you see through the window (drawn first; rain goes on top of it)
 //   room - walls, furniture, window frame (drawn over the rain; the glass is a hole)
 // Anything that moves is drawn every frame in effects.js.
+//
+// World coordinates: the furnished scene sits at 0..W x 0..H (320x180).
+// On screens that aren't 16:9 the wall and floor simply carry on past it,
+// so buildRoom takes the area of the world it should cover.
 
 import { W, H, makeLayer, rect, line, poly, disc, rng } from './draw.js'
 import { C } from './palette.js'
 
 // Positions other modules need (rain, clock, pet spots later on).
 export const GLASS = { x: 28, y: 22, w: 93, h: 73 }
-export const CLOCK = { x: 150, y: 36, w: 40, h: 16 }
+export const CLOCK = { x: 150, y: 34, w: 40, h: 20 }
 export const DESK_TOP = 108
 export const FLOOR_TOP = 136
 export const MUG = { x: 196, y: 101 }
 export const LAMP_MOUTH = { x0: 265, x1: 279, y: 87 }
+
+// Things in the room you can click, in world coordinates.
+export const HOTSPOTS = {
+  clock: { x: CLOCK.x - 4, y: CLOCK.y - 4, w: CLOCK.w + 8, h: CLOCK.h + 8 },
+  window: { x: GLASS.x - 6, y: GLASS.y - 6, w: GLASS.w + 12, h: GLASS.h + 12 },
+  radio: { x: 212, y: 78, w: 40, h: 32 },
+}
 
 // The sky through the window at three times of day. buildSky(t) blends
 // between them: t = 0 night, 1 pre-dawn, 2 morning.
@@ -97,24 +108,27 @@ export function buildSky(t = 0) {
   return c
 }
 
-export function buildRoom() {
-  const [c, g] = makeLayer()
+// area = { x, y, w, h } in world coordinates; the layer is drawn back at (x, y).
+export function buildRoom(area = { x: 0, y: 0, w: W, h: H }) {
+  const [c, g] = makeLayer(area.w, area.h)
+  g.translate(-area.x, -area.y)
+  const left = area.x, right = area.x + area.w, top = area.y, bottom = area.y + area.h
 
   // Wall with faint vertical wallpaper stripes, and a darker band at the ceiling.
-  rect(g, 0, 0, W, FLOOR_TOP, C.wall)
-  for (let x = 6; x < W; x += 18) rect(g, x, 0, 1, FLOOR_TOP, C.wallStripe)
-  rect(g, 0, 0, W, 3, C.wallShade)
+  rect(g, left, top, area.w, FLOOR_TOP - top, C.wall)
+  for (let x = 6 + 18 * Math.floor((left - 6) / 18); x < right; x += 18) rect(g, x, top, 1, FLOOR_TOP - top, C.wallStripe)
+  rect(g, left, top, area.w, 3, C.wallShade)
 
   // Baseboard.
-  rect(g, 0, FLOOR_TOP - 5, W, 5, C.trim)
-  rect(g, 0, FLOOR_TOP - 5, W, 1, C.trimLight)
+  rect(g, left, FLOOR_TOP - 5, area.w, 5, C.trim)
+  rect(g, left, FLOOR_TOP - 5, area.w, 1, C.trimLight)
 
   // Floorboards: rows of planks with staggered joints.
-  rect(g, 0, FLOOR_TOP, W, H - FLOOR_TOP, C.floor)
-  for (let row = 0, y = FLOOR_TOP; y < H; row++, y += 11) {
-    rect(g, 0, y, W, 1, C.floorLine)
-    rect(g, 0, y + 1, W, 1, C.floorLight)
-    for (let x = (row % 2) * 26; x < W; x += 52) rect(g, x, y, 1, 11, C.floorLine)
+  rect(g, left, FLOOR_TOP, area.w, bottom - FLOOR_TOP, C.floor)
+  for (let row = 0, y = FLOOR_TOP; y < bottom; row++, y += 11) {
+    rect(g, left, y, area.w, 1, C.floorLine)
+    rect(g, left, y + 1, area.w, 1, C.floorLight)
+    for (let x = (row % 2) * 26 + 52 * Math.floor(left / 52) - 52; x < right; x += 52) rect(g, x, y, 1, 11, C.floorLine)
   }
 
   drawWindow(g)

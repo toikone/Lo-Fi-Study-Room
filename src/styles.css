@@ -10,79 +10,162 @@
 
 * { box-sizing: border-box; min-width: 0; }
 
-html, body { margin: 0; }
+html, body, #root { margin: 0; height: 100%; }
 
 body {
-  background: var(--bg);
+  background: var(--edge);
   color: var(--ink);
   font: 16px/1.5 'Pixelify Sans', ui-monospace, monospace;
-  overflow-x: clip;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+input { user-select: text; -webkit-user-select: text; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-.app {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 16px max(16px, 4vw) 48px;
+/* ---- The room fills the screen ---- */
+.stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #4a3557;
+}
+.stage.pannable .room { cursor: grab; touch-action: none; }
+.stage.pannable .room:active { cursor: grabbing; }
+
+/* Drawn at a few hundred pixels across and scaled up with hard edges. */
+.room {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  image-rendering: pixelated;
 }
 
-header {
+/* Invisible buttons over the clickable things in the room. */
+.spots {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.spot {
+  position: absolute;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.spot:active { transform: none; }
+.spot:focus-visible { outline: 3px dashed var(--pink); outline-offset: 2px; }
+/* Its name floats above the pixel arrow on hover or keyboard focus. */
+.spot::after {
+  content: attr(data-label);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + var(--s, 4) * 12px);
+  transform: translateX(-50%);
+  padding: 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 24px;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--panel);
+  border: 2px solid var(--edge);
+  opacity: 0;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .spot:hover::after { opacity: 1; }
+}
+.spot:focus-visible::after { opacity: 1; }
+/* Things near the top of the room show their name just inside the top edge. */
+.spot.label-inside::after { bottom: auto; top: calc(var(--s, 4) * 8px); }
+/* No labels while a panel is open. */
+.stage.busy .spot::after { opacity: 0; }
+
+/* ---- The panel that opens beside a thing ---- */
+.popover {
+  position: fixed;
+  z-index: 10;
+  width: min(330px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+  padding: 12px 16px 16px;
+  background: var(--panel);
+  border: 3px solid var(--edge);
+  box-shadow: 4px 4px 0 var(--edge);
+}
+.popover:focus { outline: none; }
+/* Pixel arrow pointing at the object. */
+.popover::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--arrow) - 8px);
+  top: -11px;
+  width: 16px;
+  height: 8px;
+  background: var(--edge);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.popover.above::before { top: auto; bottom: -11px; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.popover.floating::before { display: none; }
+
+.pop-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
+.pop-head h2 { margin: 0; font-size: 18px; font-weight: 600; }
 
-h1 {
-  margin: 0;
-  font-size: clamp(28px, 5vw, 40px);
-  line-height: 1.05;
-  font-weight: 600;
+button.close {
+  min-height: 0;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  font-size: 22px;
+  line-height: 1;
+  background: none;
+  color: var(--mute);
+  border: 0;
+  box-shadow: none;
 }
+button.close:hover { color: var(--ink); }
+button.close:active { transform: none; }
 
-/* The room: drawn at 320x180 and scaled up with hard pixel edges. */
-.frame {
-  border: 4px solid var(--edge);
-  box-shadow: 6px 6px 0 var(--edge);
-  background: var(--edge);
-}
-
-.room {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  image-rendering: pixelated;
-}
-
-.panels {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
-  gap: 28px 24px;
-  margin-top: 36px;
-}
-
-.panel {
-  position: relative;
+/* ---- First-visit tip ---- */
+.hint {
+  position: fixed;
+  left: max(16px, env(safe-area-inset-left));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 6px 6px 6px 14px;
   background: var(--panel);
   border: 3px solid var(--edge);
   box-shadow: 4px 4px 0 var(--edge);
-  padding: 26px 16px 16px;
-}
-
-.panel h2 {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  margin: 0;
-  padding: 2px 12px;
   font-size: 15px;
-  font-weight: 600;
-  background: var(--panel);
-  border: 3px solid var(--edge);
-  white-space: nowrap;
+  animation: hint-in 0.4s ease-out 0.8s both;
 }
+.hint p { margin: 0; }
+@keyframes hint-in { from { opacity: 0; transform: translateY(8px); } }
 
 button {
   font: inherit;
@@ -103,8 +186,7 @@ input:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
 
 .timer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 .timer .row { display: flex; gap: 8px; margin-left: auto; }
-.label { display: block; font-size: 14px; color: var(--mute); }
-.big { display: block; font-size: 48px; line-height: 1; color: var(--pink); }
+.timer .mode { font-size: 20px; color: var(--pink); }
 
 .slider {
   display: grid;
@@ -134,7 +216,7 @@ input:disabled { opacity: 0.45; }
   *, *::after { animation: none !important; transition: none !important; }
 }
 
-/* ---- Timer panel ---- */
+/* ---- Timer controls ---- */
 button.ghost { background: #3e2f4a; color: var(--ink); }
 
 .sessions {

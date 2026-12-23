@@ -1,5 +1,4 @@
-import Panel from './Panel.jsx'
-import { MODES, LIMITS, formatTime } from '../timer/useTimer.js'
+import { MODES, LIMITS } from '../timer/useTimer.js'
 
 const LENGTHS = [
   ['focus', 'Focus'],
@@ -7,18 +6,17 @@ const LENGTHS = [
   ['long', 'Long break'],
 ]
 
-export default function TimerPanel({ timer }) {
+// What opens when you click the wall clock.
+export default function TimerControls({ timer }) {
   const { mode, running, remaining, duration, settings, cycle, todayCount, toggle, skip, reset, setLength } = timer
   const started = remaining < duration
   const label = MODES[mode].label + (started && !running ? ' (paused)' : '')
 
   return (
-    <Panel title="Timer" className="timer-panel">
+    <>
       <div className="timer">
-        <div>
-          <span className="label">{label}</span>
-          <b className="big">{formatTime(remaining)}</b>
-        </div>
+        {/* The wall clock shows the time; this just says what it's counting. */}
+        <span className="mode">{label}</span>
         <div className="row">
           <button type="button" onClick={toggle}>
             {running ? 'Pause' : started ? 'Resume' : 'Start'}
@@ -64,6 +62,6 @@ export default function TimerPanel({ timer }) {
           Restart this session
         </button>
       </details>
-    </Panel>
+    </>
   )
 }

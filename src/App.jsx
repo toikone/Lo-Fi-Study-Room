@@ -1,27 +1,40 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import Room from './room/Room.jsx'
-import Panel from './ui/Panel.jsx'
-import TimerPanel from './ui/TimerPanel.jsx'
+import Popover from './ui/Popover.jsx'
+import TimerControls from './ui/TimerControls.jsx'
 import { useTimer, formatTime, MODES } from './timer/useTimer.js'
 
 const APP_NAME = 'Lo-Fi Study Room'
+const HINT_KEY = 'lofi-study-room:hint-seen'
+const RAIN_KEY = 'lofi-study-room:rain'
 
-// The room is live (rain, lamp, steam, sleeping cat), the timer drives the
-// wall clock and the sky, and the rain slider works. Sounds, pets and music
-// are laid out and get wired up in later steps.
+const store = {
+  get: key => { try { return localStorage.getItem(key) } catch { return null } },
+  set: (key, value) => { try { localStorage.setItem(key, value) } catch { /* storage unavailable */ } },
+}
+
+// The whole app is the room. Things in it are the controls: the wall clock
+// is the timer, the window sets the rain, the radio will play music. Their
+// controls only appear when you click them.
 export default function App() {
-  const [rain, setRain] = useState(70)
+  const [rain, setRain] = useState(() => Number(store.get(RAIN_KEY) ?? 70))
+  const [hover, setHover] = useState(null)
+  const [open, setOpen] = useState(null) // { id, el }
+  const [hint, setHint] = useState(() => !store.get(HINT_KEY))
   const timer = useTimer()
-  const { mode, remaining, duration, progress, toggle } = timer
+  const { mode, running, remaining, duration, progress, cycle, settings, toggle } = timer
   const time = formatTime(remaining)
+  const started = remaining < duration
 
   // Focus: night drifting to pre-dawn (0 -> 1). Breaks: pre-dawn to morning (1 -> 2).
   const sky = mode === 'focus' ? progress : 1 + progress
 
+  useEffect(() => store.set(RAIN_KEY, String(rain)), [rain])
+
   // Show the time left in the browser tab while a session is under way.
   useEffect(() => {
-    document.title = remaining < duration ? `${time} ${MODES[mode].label} | ${APP_NAME}` : APP_NAME
-  }, [time, mode, remaining, duration])
+    document.title = started ? `${time} ${MODES[mode].label} | ${APP_NAME}` : APP_NAME
+  }, [time, mode, started])
 
   // Space starts and pauses the timer (unless you're typing or on a button).
   useEffect(() => {
@@ -35,40 +48,79 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [toggle])
 
+  // refocus = true when closed from the keyboard or the × button, so focus
+  // goes back to the thing in the room that opened it.
+  const close = useCallback(refocus => {
+    setOpen(current => {
+      if (refocus && current) current.el.focus({ preventScroll: true })
+      return null
+    })
+  }, [])
+
+  const dismissHint = useCallback(() => {
+    setHint(false)
+    store.set(HINT_KEY, '1')
+  }, [])
+
+  const openSpot = useCallback((id, el) => {
+    setOpen(current => (current?.id === id ? null : { id, el }))
+    dismissHint()
+  }, [dismissHint])
+
+  // The popover is placed for the room as it is now; a resize closes it.
+  useEffect(() => {
+    if (!open) return
+    const onResize = () => setOpen(null)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [open])
+
+  const status = `${MODES[mode].label}, ${time} left${started && !running ? ', paused' : ''}`
+  const spots = [
+    { id: 'clock', label: 'Timer', description: `Wall clock: timer. ${status}` },
+    { id: 'window', label: 'Rain', description: 'Window: rain' },
+    { id: 'radio', label: 'Radio', description: 'Radio: music' },
+  ]
+
+  const touch = window.matchMedia('(hover: none)').matches
+
   return (
-    <div className="app">
-      <header>
-        <h1>{APP_NAME}</h1>
-        <button type="button" disabled title="Arrives in step 3">Pets</button>
-      </header>
+    <>
+      <h1 className="sr-only">{APP_NAME}</h1>
 
-      <div className="frame">
-        <Room clock={time} rain={rain / 100} sky={sky} />
-      </div>
+      <Room
+        clock={time}
+        clockState={{ mode, running, started, cycle, longEvery: settings.longEvery }}
+        rain={rain / 100}
+        sky={sky}
+        spots={spots}
+        hover={open ? null : hover}
+        busy={Boolean(open)}
+        onHover={setHover}
+        onSpot={openSpot}
+        onBackground={() => close(false)}
+        onPan={() => close(false)}
+      />
 
-      <div className="panels">
-        <TimerPanel timer={timer} />
+      {open?.id === 'clock' && (
+        <Popover anchor={open.el} title="Timer" onClose={close}>
+          <TimerControls timer={timer} />
+        </Popover>
+      )}
 
-        <Panel title="Sounds">
+      {open?.id === 'window' && (
+        <Popover anchor={open.el} title="Rain" onClose={close}>
           <label className="slider" htmlFor="rain">
             Rain
             <input id="rain" type="range" min="0" max="100" value={rain} onChange={e => setRain(+e.target.value)} />
             <span>{rain}</span>
           </label>
-          <label className="slider" htmlFor="cafe">
-            Café
-            <input id="cafe" type="range" min="0" max="100" defaultValue="30" disabled />
-            <span />
-          </label>
-          <label className="slider" htmlFor="fire">
-            Fire
-            <input id="fire" type="range" min="0" max="100" defaultValue="0" disabled />
-            <span />
-          </label>
-          <p className="soon">The rain slider moves the rain now. Sounds arrive in step 4.</p>
-        </Panel>
+          <p className="soon">Rain sounds, plus café, fire and wind, arrive in step 4.</p>
+        </Popover>
+      )}
 
-        <Panel title="Radio">
+      {open?.id === 'radio' && (
+        <Popover anchor={open.el} title="Radio" onClose={close}>
           <div className="radio">
             <span className="disc" />
             <div>
@@ -77,8 +129,18 @@ export default function App() {
             </div>
           </div>
           <p className="soon">Music arrives in step 6.</p>
-        </Panel>
-      </div>
-    </div>
+        </Popover>
+      )}
+
+      {hint && (
+        <div className="hint" role="note">
+          <p>
+            {touch ? 'Tap' : 'Click'} the clock to start a focus session.
+            {touch ? ' Drag to look around the room.' : ' Space starts and pauses.'}
+          </p>
+          <button type="button" className="close" aria-label="Dismiss tip" onClick={dismissHint}>×</button>
+        </div>
+      )}
+    </>
   )
 }
