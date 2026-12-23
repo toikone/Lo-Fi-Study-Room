@@ -52,6 +52,13 @@ export function startAudio() {
   apply()
 }
 
+// Where other sound (the radio) plugs in, so it shares the mute and limiter.
+// Must be called from a click or key press the first time.
+export function output() {
+  startAudio()
+  return master
+}
+
 export function setLevels(next, nextMuted) {
   levels = next
   muted = nextMuted

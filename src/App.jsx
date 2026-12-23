@@ -4,6 +4,8 @@ import Popover from './ui/Popover.jsx'
 import TimerControls from './ui/TimerControls.jsx'
 import SoundControls from './ui/SoundControls.jsx'
 import { useSounds } from './sound/useSounds.js'
+import RadioControls from './ui/RadioControls.jsx'
+import { useRadio } from './music/useRadio.js'
 import PetControls from './ui/PetControls.jsx'
 import { useTimer, formatTime, MODES } from './timer/useTimer.js'
 import { SPECIES, petName } from './pets/species.js'
@@ -27,11 +29,12 @@ function loadPet() {
 
 // The whole app is the room. Things in it are the controls: the wall clock
 // is the timer, the window is the weather (rain, thunder, wind), the stove
-// is a crackling fire, the mug is café chatter, the radio will play music,
+// is a crackling fire, the mug is café chatter, the radio plays lo-fi,
 // and the portrait picks your pet. Their controls only appear when you click them.
 export default function App() {
   const sounds = useSounds()
   const { levels, muted, toggleMute } = sounds
+  const radio = useRadio()
   const [hover, setHover] = useState(null)
   const [open, setOpen] = useState(null) // { id, el }
   const [hint, setHint] = useState(() => !store.get(HINT_KEY))
@@ -116,7 +119,7 @@ export default function App() {
     { id: 'window', label: 'Weather', description: 'Window: rain, thunder and wind' },
     { id: 'stove', label: 'Fire', description: 'Wood stove: fire sounds' },
     { id: 'mug', label: 'Café', description: 'Mug: café sounds' },
-    { id: 'radio', label: 'Radio', description: 'Radio: music' },
+    { id: 'radio', label: 'Radio', description: `Radio: lo-fi music, ${radio.playing ? `playing ${radio.title}` : 'off'}` },
     { id: 'portrait', label: 'Pets', description: `Portrait of ${name}: choose and name your pet` },
   ]
 
@@ -132,6 +135,7 @@ export default function App() {
         rain={levels.rain / 100}
         wind={levels.wind / 100}
         fire={levels.fire / 100}
+        music={radio.playing && !muted}
         sky={sky}
         spots={spots}
         hover={open ? null : hover}
@@ -169,14 +173,7 @@ export default function App() {
 
       {open?.id === 'radio' && (
         <Popover anchor={open.el} title="Radio" onClose={close}>
-          <div className="radio">
-            <span className="disc" />
-            <div>
-              <b>No tape in</b>
-              <small>Paste a Spotify link into the room</small>
-            </div>
-          </div>
-          <p className="soon">Music arrives in step 6.</p>
+          <RadioControls radio={radio} />
         </Popover>
       )}
 

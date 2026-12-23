@@ -39,6 +39,25 @@ export function drawRain(g, drops, intensity, dt, rand, wind = 0) {
   g.globalAlpha = 1
 }
 
+// ---- Radio, while it plays ------------------------------------------------------------
+// A little level meter in its display, and notes drifting up from the speaker.
+const NOTE = ['0110', '0101', '0100', '1100', '1100']
+let noteSprite
+export function drawRadioPlaying(g, t) {
+  noteSprite ??= makeSprite(NOTE, { 1: C.pink })
+  rect(g, 231, 97, 8, 4, '#4a2f3c')
+  for (let i = 0; i < 4; i++) {
+    const h = 1 + Math.floor(3 * Math.abs(Math.sin(t * (3.1 + i * 0.7) + i * 1.9)))
+    rect(g, 232 + i * 2, 101 - h, 1, h, C.pink)
+  }
+  for (let k = 0; k < 2; k++) {
+    const phase = (t * 0.35 + k / 2) % 1
+    g.globalAlpha = Math.sin(phase * Math.PI) * 0.9
+    g.drawImage(noteSprite, Math.round(219 + phase * 4 + Math.sin(phase * 7 + k * 2) * 3), Math.round(90 - phase * 24))
+  }
+  g.globalAlpha = 1
+}
+
 // ---- Lightning ------------------------------------------------------------
 // How bright a flash is, `age` seconds after it struck: a double flicker, then a fade.
 export function flashAmount(age, strength) {

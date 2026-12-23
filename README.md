@@ -30,8 +30,9 @@ npm run build    # production build in dist/
   - `synth.js` renders each sound once, offline, when it's first needed: filtered noise and oscillators that drift over time, with drops, crackles and cup clinks added sample by sample. The end of each loop is crossfaded into its start so it repeats without a click.
   - `engine.js` plays the loops at your levels, rolls thunder at random (with a lightning flash for the room to draw), and mutes.
   - `useSounds.js` keeps the levels in React and in the browser, and has the ready-made mixes. `audio.js` is the one audio context the chime shares.
+- `src/music/lofi.js` is the radio's built-in tape: lo-fi hip hop composed as it plays. Each track picks a key, tempo, swing and jazzy chord progression, then plays an FM electric piano, bass, dusty swung drums and a sometimes-melody over vinyl crackle, with tape wobble and a muffled top end. Notes are scheduled slightly ahead with Web Audio so the timing stays tight. `src/music/useRadio.js` keeps the radio on or off and its volume, saved in the browser.
 - `src/timer/useTimer.js` is the focus timer. It stores an end time instead of counting ticks, so it stays accurate in a background tab, and saves itself to the browser so a reload carries on. `src/timer/chime.js` makes the end-of-session chime with Web Audio.
-- `src/ui/Popover.jsx` is the small pixel panel that opens beside a thing you click; `src/ui/TimerControls.jsx` is what the clock opens, `src/ui/SoundControls.jsx` what the window, stove and mug open, and `src/ui/PetControls.jsx` what the portrait opens.
+- `src/ui/Popover.jsx` is the small pixel panel that opens beside a thing you click; `src/ui/TimerControls.jsx` is what the clock opens, `src/ui/SoundControls.jsx` what the window, stove and mug open, `src/ui/RadioControls.jsx` what the radio opens, and `src/ui/PetControls.jsx` what the portrait opens.
 
 ## Using the room
 
@@ -41,7 +42,7 @@ npm run build    # production build in dist/
 | Window | The weather: rain, thunder (with lightning) and wind (which slants the rain). |
 | Wood stove | A crackling fire. The flames grow as you turn it up. |
 | Mug | Café murmur, with cups clinking. |
-| Radio | Music, coming in step 6. |
+| Radio | A lo-fi tape the radio makes up as it plays: play, pause, next track, volume. While it plays, notes float up and your pet bops along. Spotify and your own cassettes come in step 6. |
 | Portrait | Your pet's picture. Click it to switch between the cat, dog and hamster, or rename them. |
 | The pet | Click it to pet it. Click anywhere else in the room and it comes over. |
 
@@ -73,6 +74,7 @@ Pick a cat (Mochi), a dog (Biscuit) or a hamster (Peanut) from the portrait on t
 - [x] **Full-screen room:** the room fills the screen and its objects are the controls (clock = timer, window = rain, radio = music)
 - [x] **3. Pets:** cat, dog and hamster you can swap and name; they nap while you focus, play on breaks, roam and jump between surfaces, follow you, and celebrate finished sessions
 - [x] **4. Sounds:** rain, thunder, wind, fire and café, made in code and played through the window, stove and mug; mixes and mute
+- [x] **Lo-fi tape:** the radio composes endless lo-fi as it plays, so there's always music without needing an account
 - [ ] **5. Progress:** heart meter, unlocks (accessories and room items), streaks, daily gifts
 - [ ] **6. Music:** the radio as a Spotify player; paste or drop links to make cassettes; queue; focus and break tapes
 - [ ] **7. Ship it:** save to the browser, installable app, deploy

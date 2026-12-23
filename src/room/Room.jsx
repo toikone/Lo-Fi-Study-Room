@@ -3,7 +3,7 @@ import { W, H, rng } from './draw.js'
 import { buildSky, buildRoom, HOTSPOTS } from './scene.js'
 import {
   createRain, drawRain, drawLampGlow, drawClock, drawSteam, drawDaylight, drawPointer,
-  flashAmount, drawLightningSky, drawLightningRoom, drawStoveFire, drawStoveGlow,
+  flashAmount, drawLightningSky, drawLightningRoom, drawStoveFire, drawStoveGlow, drawRadioPlaying,
 } from './effects.js'
 import { weather } from '../sound/engine.js'
 import { createPet, setSpecies, updatePet, petPet, callPet } from '../pets/brain.js'
@@ -45,6 +45,7 @@ function fit(vw, vh) {
 //   clockState - { mode, running, started, cycle, longEvery }
 //   rain       - 0..1, how hard it rains;  wind - 0..1, slants the rain
 //   fire       - 0..1, how big the fire in the stove is (lightning comes from sound/engine.js)
+//   music      - the radio is playing (the pet bops, notes float up)
 //   sky        - 0 night, 1 pre-dawn, 2 morning (the room eases towards it)
 //   spots      - [{ id, label, description }] clickable things (ids from HOTSPOTS)
 //   hover      - id of the spot to point at, or null
@@ -86,7 +87,7 @@ export default function Room(props) {
     const env = () => ({
       activity: live.current.activity,
       celebrateKey: live.current.celebrateKey,
-      music: false,
+      music: live.current.music,
       pointer,
       now: performance.now() / 1000,
     })
@@ -172,7 +173,7 @@ export default function Room(props) {
       const dt = still ? 0 : Math.min(0.05, Math.max(0, (now - last) / 1000))
       last = now
       t += dt
-      const { clock, clockState, rain, wind, fire, sky, hover, petSpecies } = live.current
+      const { clock, clockState, rain, wind, fire, music, sky, hover, petSpecies } = live.current
       const flash = still ? 0 : flashAmount((now - weather.flashAt) / 1000, weather.strength)
       if (petSpecies !== pet.species) setSpecies(pet, petSpecies)
       updatePet(pet, dt, env())
@@ -198,6 +199,7 @@ export default function Room(props) {
       drawLightningRoom(g, flash, cam.area)
       drawClock(g, clock, clockState, t)
       drawSteam(g, t)
+      if (music) drawRadioPlaying(g, t)
       drawPortrait(g, pet.species)
       drawPetBehind(g, pet, t)
       drawPet(g, pet, t)
