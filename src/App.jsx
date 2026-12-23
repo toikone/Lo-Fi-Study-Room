@@ -2,13 +2,14 @@ import { useCallback, useEffect, useState } from 'react'
 import Room from './room/Room.jsx'
 import Popover from './ui/Popover.jsx'
 import TimerControls from './ui/TimerControls.jsx'
+import SoundControls from './ui/SoundControls.jsx'
+import { useSounds } from './sound/useSounds.js'
 import PetControls from './ui/PetControls.jsx'
 import { useTimer, formatTime, MODES } from './timer/useTimer.js'
 import { SPECIES, petName } from './pets/species.js'
 
 const APP_NAME = 'Lo-Fi Study Room'
 const HINT_KEY = 'lofi-study-room:hint-seen'
-const RAIN_KEY = 'lofi-study-room:rain'
 const PET_KEY = 'lofi-study-room:pet:v1'
 
 const store = {
@@ -25,10 +26,12 @@ function loadPet() {
 }
 
 // The whole app is the room. Things in it are the controls: the wall clock
-// is the timer, the window sets the rain, the radio will play music, the
-// portrait picks your pet. Their controls only appear when you click them.
+// is the timer, the window is the weather (rain, thunder, wind), the stove
+// is a crackling fire, the mug is café chatter, the radio will play music,
+// and the portrait picks your pet. Their controls only appear when you click them.
 export default function App() {
-  const [rain, setRain] = useState(() => Number(store.get(RAIN_KEY) ?? 70))
+  const sounds = useSounds()
+  const { levels, muted, toggleMute } = sounds
   const [hover, setHover] = useState(null)
   const [open, setOpen] = useState(null) // { id, el }
   const [hint, setHint] = useState(() => !store.get(HINT_KEY))
@@ -41,7 +44,6 @@ export default function App() {
   // Focus: night drifting to pre-dawn (0 -> 1). Breaks: pre-dawn to morning (1 -> 2).
   const sky = mode === 'focus' ? progress : 1 + progress
 
-  useEffect(() => store.set(RAIN_KEY, String(rain)), [rain])
   useEffect(() => store.set(PET_KEY, JSON.stringify(pet)), [pet])
 
   // What the pet should be up to: napping once a focus session has started,
@@ -59,7 +61,13 @@ export default function App() {
   // normal job of pressing buttons and typing.
   useEffect(() => {
     const ownSpace = t => t.closest('input, textarea, select, summary, [contenteditable]') || (t.closest('button') && !t.closest('.spot'))
+    const typing = t => t.closest('input:not([type=range]), textarea, select, [contenteditable]')
     const onDown = e => {
+      // M mutes and unmutes all the ambient sounds.
+      if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !typing(e.target)) {
+        toggleMute()
+        return
+      }
       if (e.code !== 'Space' || ownSpace(e.target)) return
       e.preventDefault()
       if (!e.repeat) toggle()
@@ -73,7 +81,7 @@ export default function App() {
       window.removeEventListener('keydown', onDown)
       window.removeEventListener('keyup', onUp)
     }
-  }, [toggle])
+  }, [toggle, toggleMute])
 
   // refocus = true when closed from the keyboard or the × button, so focus
   // goes back to the thing in the room that opened it.
@@ -105,7 +113,9 @@ export default function App() {
   const status = `${MODES[mode].label}, ${time} left${started && !running ? ', paused' : ''}`
   const spots = [
     { id: 'clock', label: 'Timer', description: `Wall clock: timer. ${status}` },
-    { id: 'window', label: 'Rain', description: 'Window: rain' },
+    { id: 'window', label: 'Weather', description: 'Window: rain, thunder and wind' },
+    { id: 'stove', label: 'Fire', description: 'Wood stove: fire sounds' },
+    { id: 'mug', label: 'Café', description: 'Mug: café sounds' },
     { id: 'radio', label: 'Radio', description: 'Radio: music' },
     { id: 'portrait', label: 'Pets', description: `Portrait of ${name}: choose and name your pet` },
   ]
@@ -119,7 +129,9 @@ export default function App() {
       <Room
         clock={time}
         clockState={{ mode, running, started, cycle, longEvery: settings.longEvery }}
-        rain={rain / 100}
+        rain={levels.rain / 100}
+        wind={levels.wind / 100}
+        fire={levels.fire / 100}
         sky={sky}
         spots={spots}
         hover={open ? null : hover}
@@ -140,15 +152,19 @@ export default function App() {
         </Popover>
       )}
 
-      {open?.id === 'window' && (
-        <Popover anchor={open.el} title="Rain" onClose={close}>
-          <label className="slider" htmlFor="rain">
-            Rain
-            <input id="rain" type="range" min="0" max="100" value={rain} onChange={e => setRain(+e.target.value)} />
-            <span>{rain}</span>
-          </label>
-          <p className="soon">Rain sounds, plus café, fire and wind, arrive in step 4.</p>
-        </Popover>
+      {[['window', 'Weather', ['rain', 'thunder', 'wind']], ['stove', 'Fire', ['fire']], ['mug', 'Café', ['cafe']]].map(
+        ([id, title, ids]) => open?.id === id && (
+          <Popover key={id} anchor={open.el} title={title} onClose={close}>
+            <SoundControls
+              ids={ids}
+              levels={levels}
+              muted={muted}
+              onLevel={sounds.setLevel}
+              onMix={sounds.setMix}
+              onMute={toggleMute}
+            />
+          </Popover>
+        ),
       )}
 
       {open?.id === 'radio' && (

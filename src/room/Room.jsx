@@ -3,7 +3,9 @@ import { W, H, rng } from './draw.js'
 import { buildSky, buildRoom, HOTSPOTS } from './scene.js'
 import {
   createRain, drawRain, drawLampGlow, drawClock, drawSteam, drawDaylight, drawPointer,
+  flashAmount, drawLightningSky, drawLightningRoom, drawStoveFire, drawStoveGlow,
 } from './effects.js'
+import { weather } from '../sound/engine.js'
 import { createPet, setSpecies, updatePet, petPet, callPet } from '../pets/brain.js'
 import { drawPet, drawPetBehind, drawPetFront, drawPetFx, drawPortrait } from '../pets/draw.js'
 
@@ -41,7 +43,8 @@ function fit(vw, vh) {
 // changing them never restarts the animation loop.
 //   clock      - text for the wall clock, e.g. '24:13'
 //   clockState - { mode, running, started, cycle, longEvery }
-//   rain       - 0..1, how hard it rains
+//   rain       - 0..1, how hard it rains;  wind - 0..1, slants the rain
+//   fire       - 0..1, how big the fire in the stove is (lightning comes from sound/engine.js)
 //   sky        - 0 night, 1 pre-dawn, 2 morning (the room eases towards it)
 //   spots      - [{ id, label, description }] clickable things (ids from HOTSPOTS)
 //   hover      - id of the spot to point at, or null
@@ -169,7 +172,8 @@ export default function Room(props) {
       const dt = still ? 0 : Math.min(0.05, Math.max(0, (now - last) / 1000))
       last = now
       t += dt
-      const { clock, clockState, rain, sky, hover, petSpecies } = live.current
+      const { clock, clockState, rain, wind, fire, sky, hover, petSpecies } = live.current
+      const flash = still ? 0 : flashAmount((now - weather.flashAt) / 1000, weather.strength)
       if (petSpecies !== pet.species) setSpecies(pet, petSpecies)
       updatePet(pet, dt, env())
 
@@ -184,10 +188,14 @@ export default function Room(props) {
 
       g.setTransform(1, 0, 0, 1, -cam.x, -cam.y)
       g.drawImage(skyLayer, 0, 0)
-      drawRain(g, drops, rain, dt, rand)
+      drawRain(g, drops, rain, dt, rand, wind)
+      drawLightningSky(g, flash)
       g.drawImage(roomLayer, cam.area.x, cam.area.y)
+      drawStoveFire(g, fire, t)
       drawDaylight(g, Math.max(0, skyShown - 1), cam.area)
       drawLampGlow(g, t)
+      drawStoveGlow(g, fire, t)
+      drawLightningRoom(g, flash, cam.area)
       drawClock(g, clock, clockState, t)
       drawSteam(g, t)
       drawPortrait(g, pet.species)

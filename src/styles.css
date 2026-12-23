@@ -306,3 +306,35 @@ button.ghost { background: #3e2f4a; color: var(--ink); }
   border: 3px solid var(--edge);
   padding: 0 10px;
 }
+
+/* ---- Sound panels ---- */
+.sliders { display: grid; gap: 4px; }
+.mixes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+}
+.mixes small { color: var(--mute); font-size: 14px; margin-right: 2px; }
+button.chip {
+  min-height: 34px;
+  padding: 2px 10px;
+  font-size: 14px;
+  font-weight: 400;
+  background: #3e2f4a;
+  color: var(--ink);
+  box-shadow: none;
+}
+button.chip.on { background: #4f3a5e; border-color: var(--pink); }
+button.chip:active { transform: none; }
+button.mute { margin-top: 12px; width: 100%; }
+button.mute kbd {
+  font: inherit;
+  font-size: 12px;
+  color: var(--mute);
+  border: 2px solid var(--edge);
+  padding: 0 4px;
+  margin-left: 6px;
+}
+@media (hover: none) { button.mute kbd { display: none; } }

@@ -1,20 +1,12 @@
 // A soft two-note chime made with Web Audio, so there's no sound file to load.
-// Browsers only allow audio after the person has clicked something, so
-// unlockAudio() is called from the Start button.
 
-let ctx
+import { audioContext, unlockAudio } from '../sound/audio.js'
 
-export function unlockAudio() {
-  try {
-    ctx ??= new (window.AudioContext || window.webkitAudioContext)()
-    if (ctx.state === 'suspended') ctx.resume()
-  } catch {
-    // No audio available; the timer still works silently.
-  }
-}
+export { unlockAudio }
 
 // rising = true for "break time" (going up), false for "back to focus".
 export function chime(rising = true) {
+  const ctx = audioContext()
   if (!ctx) return
   const notes = rising ? [659.25, 987.77] : [987.77, 659.25]
   notes.forEach((freq, i) => {

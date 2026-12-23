@@ -1,8 +1,8 @@
 // Everything in the room that moves, drawn every frame.
 
-import { rect, poly, makeSprite } from './draw.js'
+import { rect, poly, ellipse, makeSprite } from './draw.js'
 import { C } from './palette.js'
-import { GLASS, CLOCK, MUG, DESK_TOP } from './scene.js'
+import { GLASS, CLOCK, MUG, DESK_TOP, FIREBOX } from './scene.js'
 import { digitSprites } from './sprites.js'
 
 // ---- Rain ---------------------------------------------------------------
@@ -21,18 +21,83 @@ function newDrop(rand, anywhere) {
   }
 }
 
-// intensity 0..1 decides how many drops are falling.
-export function drawRain(g, drops, intensity, dt, rand) {
+// intensity 0..1 decides how many drops are falling; wind 0..1 slants them.
+export function drawRain(g, drops, intensity, dt, rand, wind = 0) {
   const count = Math.round(MAX_DROPS * intensity)
+  const slant = wind * 0.9 // pixels sideways per pixel down
   g.fillStyle = C.rain
   g.globalAlpha = 0.7
   for (let i = 0; i < count; i++) {
     const d = drops[i]
-    d.y += d.speed * dt
+    d.y += d.speed * dt * (1 + wind * 0.4)
+    d.x += d.speed * dt * slant
+    if (d.x >= GLASS.x + GLASS.w) d.x -= GLASS.w
     if (d.y > GLASS.y + GLASS.h) Object.assign(d, newDrop(rand, false))
-    g.fillRect(d.x, Math.round(d.y), 1, d.len)
+    if (slant < 0.15) g.fillRect(Math.round(d.x), Math.round(d.y), 1, d.len)
+    else for (let j = 0; j < d.len; j++) g.fillRect(Math.round(d.x - j * slant), Math.round(d.y) + j, 1, 1)
   }
   g.globalAlpha = 1
+}
+
+// ---- Lightning ------------------------------------------------------------
+// How bright a flash is, `age` seconds after it struck: a double flicker, then a fade.
+export function flashAmount(age, strength) {
+  if (age < 0 || age > 1.2) return 0
+  const f = age < 0.07 ? 1 : age < 0.14 ? 0.15 : age < 0.22 ? 0.75 : 0.75 * Math.exp(-(age - 0.22) * 7)
+  return f * strength
+}
+
+// The sky in the window lights up (drawn over the sky, under the room).
+export function drawLightningSky(g, f) {
+  if (f <= 0.01) return
+  g.fillStyle = `rgba(225,232,255,${(f * 0.75).toFixed(3)})`
+  g.fillRect(GLASS.x, GLASS.y, GLASS.w, GLASS.h)
+}
+
+// And a little of that light spills into the room.
+export function drawLightningRoom(g, f, area) {
+  if (f <= 0.01) return
+  g.globalCompositeOperation = 'lighter'
+  g.fillStyle = `rgba(70,72,105,${(f * 0.3).toFixed(3)})`
+  g.fillRect(area.x, area.y, area.w, area.h)
+  g.globalCompositeOperation = 'source-over'
+}
+
+// ---- Wood stove -----------------------------------------------------------
+// level 0..1: 0 is a few dull embers, higher is bigger flames and more glow.
+export function drawStoveFire(g, level, t) {
+  const { x, y, w, h } = FIREBOX
+  const bottom = y + h - 1
+  if (level <= 0) {
+    for (const [ex, k] of [[x + 3, 0], [x + 7, 1.7], [x + 10, 3.1]]) {
+      const a = 0.35 + 0.25 * Math.sin(t * 1.3 + k)
+      rect(g, ex, bottom, 2, 1, `rgba(170,60,40,${a.toFixed(2)})`)
+    }
+    return
+  }
+  rect(g, x + 1, bottom - 1, w - 2, 2, '#3a2418') // logs
+  rect(g, x + 2, bottom - 1, 4, 1, '#55331f')
+  const tall = 2 + level * (h - 3)
+  for (let cx = x + 1; cx < x + w - 1; cx++) {
+    const edge = 1 - Math.abs(cx - (x + w / 2)) / (w / 2) // taller in the middle
+    const flicker = 0.55 + 0.25 * Math.sin(t * 9 + cx * 1.7) + 0.2 * Math.sin(t * 15.3 + cx * 0.9)
+    const hgt = Math.max(1, Math.round(tall * (0.35 + 0.65 * edge) * flicker))
+    for (let j = 0; j < hgt; j++) {
+      const k = j / hgt
+      rect(g, cx, bottom - 2 - j, 1, 1, k < 0.35 ? '#ffe2a0' : k < 0.7 ? '#ff9a3c' : '#e0503a')
+    }
+  }
+}
+
+export function drawStoveGlow(g, level, t) {
+  if (level <= 0) return
+  const a = level * (0.13 + 0.03 * Math.sin(t * 8) + 0.02 * Math.sin(t * 13.7))
+  const warm = k => `rgba(150,70,20,${(a * k).toFixed(3)})`
+  g.globalCompositeOperation = 'lighter'
+  rect(g, FIREBOX.x - 1, FIREBOX.y - 1, FIREBOX.w + 2, FIREBOX.h + 2, warm(1.2))
+  ellipse(g, 34, 158, 28, 6, warm(0.6))
+  ellipse(g, 34, 160, 18, 4, warm(0.6))
+  g.globalCompositeOperation = 'source-over'
 }
 
 // ---- Lamp light ---------------------------------------------------------

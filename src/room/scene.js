@@ -16,6 +16,8 @@ export const CLOCK = { x: 150, y: 34, w: 40, h: 20 }
 export const DESK_TOP = 108
 export const FLOOR_TOP = 136
 export const MUG = { x: 196, y: 101 }
+// The firebox window of the wood stove, where the flames are drawn.
+export const FIREBOX = { x: 27, y: 130, w: 14, h: 10 }
 export const LAMP_MOUTH = { x0: 265, x1: 279, y: 87 }
 
 // Things in the room you can click, in world coordinates.
@@ -24,6 +26,8 @@ export const HOTSPOTS = {
   window: { x: GLASS.x - 6, y: GLASS.y - 6, w: GLASS.w + 12, h: GLASS.h + 12 },
   radio: { x: 212, y: 78, w: 40, h: 32 },
   portrait: { x: 286, y: 8, w: 26, h: 33 },
+  stove: { x: 15, y: 104, w: 38, h: 52 },
+  mug: { x: 190, y: 89, w: 22, h: 20 },
 }
 
 // The sky through the window at three times of day. buildSky(t) blends
@@ -133,6 +137,7 @@ export function buildRoom(area = { x: 0, y: 0, w: W, h: H }) {
   }
 
   drawWindow(g)
+  drawStove(g)
   drawClockBody(g)
   drawShelf(g)
   drawDesk(g)
@@ -167,6 +172,34 @@ function drawWindow(g) {
   rect(g, x - 10, y + h + 6, w + 20, 5, C.sill)
   rect(g, x - 10, y + h + 6, w + 20, 1, C.sillLight)
   rect(g, x - 10, y + h + 11, w + 20, 1, C.trim)
+}
+
+// A little cast-iron wood stove under the window; its pipe goes into the wall.
+function drawStove(g) {
+  const iron = '#2e2533', ironLight = '#463a4f', ironEdge = '#5c4e66', ironDark = '#1c151f'
+  // Slate hearth on the floor.
+  rect(g, 13, 151, 42, 4, '#4d3f55')
+  rect(g, 13, 151, 42, 1, '#64546c')
+  rect(g, 13, 155, 42, 1, C.floorLine)
+  // Pipe into a collar on the wall.
+  rect(g, 31, 112, 6, 10, iron)
+  rect(g, 32, 112, 1, 10, ironLight)
+  disc(g, 34, 111, 4, ironLight)
+  disc(g, 34, 111, 2, ironDark)
+  // Legs, body, top plate.
+  rect(g, 24, 146, 3, 6, ironDark)
+  rect(g, 41, 146, 3, 6, ironDark)
+  rect(g, 21, 124, 26, 23, iron)
+  rect(g, 22, 125, 1, 20, ironLight)
+  rect(g, 46, 124, 1, 23, ironDark)
+  rect(g, 19, 121, 30, 3, ironLight)
+  rect(g, 19, 121, 30, 1, ironEdge)
+  rect(g, 20, 145, 28, 2, ironLight)
+  // Door with a glass window (the flames are drawn into it) and a brass handle.
+  const { x, y, w, h } = FIREBOX
+  rect(g, x - 1, y - 1, w + 2, h + 2, ironEdge)
+  rect(g, x, y, w, h, '#140c12')
+  rect(g, x + w + 2, y + 4, 2, 2, '#b08a4a')
 }
 
 function drawClockBody(g) {
