@@ -3,7 +3,7 @@
 import { rect, poly, makeSprite } from './draw.js'
 import { C } from './palette.js'
 import { GLASS, CLOCK, MUG, DESK_TOP } from './scene.js'
-import { digitSprites, Z_GLYPH } from './sprites.js'
+import { digitSprites } from './sprites.js'
 
 // ---- Rain ---------------------------------------------------------------
 const MAX_DROPS = 90
@@ -104,19 +104,6 @@ export function drawSteam(g, t) {
     const y = Math.round(MUG.y - 2 - p * 11)
     g.globalAlpha = (1 - p) * 0.75
     rect(g, x, y, 1, 2, C.steam)
-  }
-  g.globalAlpha = 1
-}
-
-// ---- Sleeping pet (placeholder until the pet system) ---------------------
-let zSprite
-export function drawSleeper(g, frames, x, y, t) {
-  g.drawImage(frames[Math.floor(t / 1.3) % 2], x, y)
-  zSprite ??= makeSprite(Z_GLYPH, { 1: C.steam })
-  for (let i = 0; i < 2; i++) {
-    const p = (t / 2.6 + i / 2) % 1
-    g.globalAlpha = p < 0.2 ? p * 5 : 1 - (p - 0.2) / 0.8
-    g.drawImage(zSprite, Math.round(x + 30 + p * 5), Math.round(y - 1 - p * 11))
   }
   g.globalAlpha = 1
 }

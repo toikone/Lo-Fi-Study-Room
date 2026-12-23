@@ -262,3 +262,47 @@ button.ghost { background: #3e2f4a; color: var(--ink); }
   padding: 0 8px;
   text-align: right;
 }
+
+/* ---- Pet picker ---- */
+.pet-picks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.pick {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  min-height: 0;
+  background: #3e2f4a;
+  color: var(--ink);
+  box-shadow: none;
+  font-weight: 400;
+}
+.pick span { font-weight: 600; font-size: 15px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; max-width: 100%; white-space: nowrap; }
+.pick small { font-size: 13px; color: var(--mute); line-height: 1.2; }
+.pick.on { background: #4f3a5e; border-color: var(--pink); box-shadow: 3px 3px 0 var(--edge); }
+.pick:active { transform: none; }
+.preview {
+  height: 48px;
+  width: auto;
+  image-rendering: pixelated;
+  margin-bottom: 4px;
+}
+.name-field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+.name-field input {
+  flex: 1;
+  min-height: 44px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  background: #1b1424;
+  border: 3px solid var(--edge);
+  padding: 0 10px;
+}

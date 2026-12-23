@@ -2,27 +2,39 @@ import { useCallback, useEffect, useState } from 'react'
 import Room from './room/Room.jsx'
 import Popover from './ui/Popover.jsx'
 import TimerControls from './ui/TimerControls.jsx'
+import PetControls from './ui/PetControls.jsx'
 import { useTimer, formatTime, MODES } from './timer/useTimer.js'
+import { SPECIES, petName } from './pets/species.js'
 
 const APP_NAME = 'Lo-Fi Study Room'
 const HINT_KEY = 'lofi-study-room:hint-seen'
 const RAIN_KEY = 'lofi-study-room:rain'
+const PET_KEY = 'lofi-study-room:pet:v1'
 
 const store = {
   get: key => { try { return localStorage.getItem(key) } catch { return null } },
   set: (key, value) => { try { localStorage.setItem(key, value) } catch { /* storage unavailable */ } },
 }
 
+function loadPet() {
+  try {
+    const saved = JSON.parse(store.get(PET_KEY))
+    if (saved && SPECIES[saved.species]) return { species: saved.species, names: saved.names ?? {} }
+  } catch { /* fall through */ }
+  return { species: 'cat', names: {} }
+}
+
 // The whole app is the room. Things in it are the controls: the wall clock
-// is the timer, the window sets the rain, the radio will play music. Their
-// controls only appear when you click them.
+// is the timer, the window sets the rain, the radio will play music, the
+// portrait picks your pet. Their controls only appear when you click them.
 export default function App() {
   const [rain, setRain] = useState(() => Number(store.get(RAIN_KEY) ?? 70))
   const [hover, setHover] = useState(null)
   const [open, setOpen] = useState(null) // { id, el }
   const [hint, setHint] = useState(() => !store.get(HINT_KEY))
+  const [pet, setPet] = useState(loadPet)
   const timer = useTimer()
-  const { mode, running, remaining, duration, progress, cycle, settings, toggle } = timer
+  const { mode, running, remaining, duration, progress, cycle, settings, total, toggle } = timer
   const time = formatTime(remaining)
   const started = remaining < duration
 
@@ -30,22 +42,37 @@ export default function App() {
   const sky = mode === 'focus' ? progress : 1 + progress
 
   useEffect(() => store.set(RAIN_KEY, String(rain)), [rain])
+  useEffect(() => store.set(PET_KEY, JSON.stringify(pet)), [pet])
+
+  // What the pet should be up to: napping once a focus session has started,
+  // playing on breaks, lazing about when the timer hasn't started.
+  const activity = mode !== 'focus' ? 'break' : started ? 'study' : 'free'
+  const name = petName(pet.names, pet.species)
 
   // Show the time left in the browser tab while a session is under way.
   useEffect(() => {
     document.title = started ? `${time} ${MODES[mode].label} | ${APP_NAME}` : APP_NAME
   }, [time, mode, started])
 
-  // Space starts and pauses the timer (unless you're typing or on a button).
+  // Space starts and pauses the timer anywhere in the room, including on
+  // the things in it (Enter opens those). Inside a panel, Space keeps its
+  // normal job of pressing buttons and typing.
   useEffect(() => {
-    const onKey = e => {
-      if (e.code !== 'Space' || e.repeat) return
-      if (e.target.closest('input, textarea, select, button, summary, [contenteditable]')) return
+    const ownSpace = t => t.closest('input, textarea, select, summary, [contenteditable]') || (t.closest('button') && !t.closest('.spot'))
+    const onDown = e => {
+      if (e.code !== 'Space' || ownSpace(e.target)) return
       e.preventDefault()
-      toggle()
+      if (!e.repeat) toggle()
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    const onUp = e => {
+      if (e.code === 'Space' && e.target.closest('.spot')) e.preventDefault()
+    }
+    window.addEventListener('keydown', onDown)
+    window.addEventListener('keyup', onUp)
+    return () => {
+      window.removeEventListener('keydown', onDown)
+      window.removeEventListener('keyup', onUp)
+    }
   }, [toggle])
 
   // refocus = true when closed from the keyboard or the × button, so focus
@@ -80,6 +107,7 @@ export default function App() {
     { id: 'clock', label: 'Timer', description: `Wall clock: timer. ${status}` },
     { id: 'window', label: 'Rain', description: 'Window: rain' },
     { id: 'radio', label: 'Radio', description: 'Radio: music' },
+    { id: 'portrait', label: 'Pets', description: `Portrait of ${name}: choose and name your pet` },
   ]
 
   const touch = window.matchMedia('(hover: none)').matches
@@ -100,6 +128,10 @@ export default function App() {
         onSpot={openSpot}
         onBackground={() => close(false)}
         onPan={() => close(false)}
+        petSpecies={pet.species}
+        petName={name}
+        activity={activity}
+        celebrateKey={total}
       />
 
       {open?.id === 'clock' && (
@@ -129,6 +161,17 @@ export default function App() {
             </div>
           </div>
           <p className="soon">Music arrives in step 6.</p>
+        </Popover>
+      )}
+
+      {open?.id === 'portrait' && (
+        <Popover anchor={open.el} title="Your pet" onClose={close}>
+          <PetControls
+            species={pet.species}
+            names={pet.names}
+            onSpecies={species => setPet(p => ({ ...p, species }))}
+            onName={(species, value) => setPet(p => ({ ...p, names: { ...p.names, [species]: value } }))}
+          />
         </Popover>
       )}
 

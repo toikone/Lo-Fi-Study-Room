@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { W, H, rng } from './draw.js'
-import { buildSky, buildRoom, DESK_TOP, HOTSPOTS } from './scene.js'
+import { buildSky, buildRoom, HOTSPOTS } from './scene.js'
 import {
-  createRain, drawRain, drawLampGlow, drawClock, drawSteam, drawSleeper, drawDaylight, drawPointer,
+  createRain, drawRain, drawLampGlow, drawClock, drawSteam, drawDaylight, drawPointer,
 } from './effects.js'
-import { catSleepFrames } from './sprites.js'
+import { createPet, setSpecies, updatePet, petPet, callPet } from '../pets/brain.js'
+import { drawPet, drawPetBehind, drawPetFront, drawPetFx, drawPortrait } from '../pets/draw.js'
 
 // The sky layer is rebuilt in steps of 1/SKY_STEPS, which keeps the light
 // change looking like pixel art and avoids redrawing it every frame.
@@ -45,12 +46,17 @@ function fit(vw, vh) {
 //   spots      - [{ id, label, description }] clickable things (ids from HOTSPOTS)
 //   hover      - id of the spot to point at, or null
 //   busy       - a panel is open (hides the hover labels)
+//   petSpecies - 'cat' | 'dog' | 'hamster';  petName - shown on hover
+//   activity   - 'study' | 'break' | 'free' (see pets/brain.js)
+//   celebrateKey - number of finished sessions; the pet celebrates when it goes up
 //   onHover(id|null), onSpot(id, buttonElement), onBackground(), onPan()
 export default function Room(props) {
-  const { spots, onHover, onSpot } = props
+  const { spots, onHover, onSpot, petName } = props
   const stageRef = useRef(null)
   const canvasRef = useRef(null)
   const layerRef = useRef(null)
+  const petRef = useRef(null)
+  const petButtonRef = useRef(null)
   const live = useRef(props)
   const [view, setView] = useState(null)
 
@@ -69,9 +75,22 @@ export default function Room(props) {
     let skyShown = live.current.sky
     let skyStep = Math.round(skyShown * SKY_STEPS)
     let skyLayer = buildSky(skyStep / SKY_STEPS)
-    const cat = catSleepFrames()
     const rand = rng(42)
     const drops = createRain(rand)
+    const pet = createPet(live.current.petSpecies)
+    petRef.current = pet
+    let pointer = null // where the mouse is in the room, for the pet to follow
+    const env = () => ({
+      activity: live.current.activity,
+      celebrateKey: live.current.celebrateKey,
+      music: false,
+      pointer,
+      now: performance.now() / 1000,
+    })
+    const toWorld = e => {
+      const r = stage.getBoundingClientRect()
+      return { x: cam.x + (e.clientX - r.left) / cam.scale, y: cam.y + (e.clientY - r.top) / cam.scale }
+    }
 
     const placeLayer = () => {
       layerRef.current.style.transform = `translate(${-cam.x * cam.scale}px, ${-cam.y * cam.scale}px)`
@@ -112,9 +131,20 @@ export default function Room(props) {
         placeLayer()
       }
     }
-    const up = () => {
-      if (drag && !drag.moved) live.current.onBackground?.()
+    // A click on the room closes an open panel, or calls the pet over.
+    const up = e => {
+      if (drag && !drag.moved) {
+        if (live.current.busy) live.current.onBackground?.()
+        else {
+          const w = toWorld(e)
+          callPet(pet, w.x, w.y, env())
+        }
+      }
       drag = null
+    }
+    const hoverMove = e => {
+      if (e.pointerType !== 'mouse') return
+      pointer = { ...toWorld(e), t: performance.now() / 1000 }
     }
     const wheel = e => {
       if (!cam.pannable) return
@@ -129,6 +159,7 @@ export default function Room(props) {
     canvas.addEventListener('pointerup', up)
     canvas.addEventListener('pointercancel', up)
     stage.addEventListener('wheel', wheel, { passive: false })
+    stage.addEventListener('pointermove', hoverMove)
 
     // ---- Animation ----
     let raf
@@ -138,7 +169,9 @@ export default function Room(props) {
       const dt = still ? 0 : Math.min(0.05, Math.max(0, (now - last) / 1000))
       last = now
       t += dt
-      const { clock, clockState, rain, sky, hover } = live.current
+      const { clock, clockState, rain, sky, hover, petSpecies } = live.current
+      if (petSpecies !== pet.species) setSpecies(pet, petSpecies)
+      updatePet(pet, dt, env())
 
       // Ease towards the target sky: slow drift within a session, a quick
       // fade (a couple of seconds) when a new session starts.
@@ -157,8 +190,22 @@ export default function Room(props) {
       drawLampGlow(g, t)
       drawClock(g, clock, clockState, t)
       drawSteam(g, t)
-      drawSleeper(g, cat, 158, DESK_TOP - 16, t)
-      drawPointer(g, HOTSPOTS[hover], t)
+      drawPortrait(g, pet.species)
+      drawPetBehind(g, pet, t)
+      drawPet(g, pet, t)
+      drawPetFront(g, pet)
+      drawPetFx(g, pet)
+      drawPointer(g, hover === 'pet' ? pet.box : HOTSPOTS[hover], t)
+
+      // Keep the pet's button over the pet.
+      const b = pet.box, btn = petButtonRef.current
+      if (b && btn) {
+        const css = `left:${(b.x - 2) * cam.scale}px;top:${(b.y - 2) * cam.scale}px;width:${(b.w + 4) * cam.scale}px;height:${(b.h + 4) * cam.scale}px`
+        if (btn.dataset.css !== css) {
+          btn.dataset.css = css
+          btn.style.cssText = css
+        }
+      }
 
       raf = requestAnimationFrame(frame)
     }
@@ -172,6 +219,7 @@ export default function Room(props) {
       canvas.removeEventListener('pointerup', up)
       canvas.removeEventListener('pointercancel', up)
       stage.removeEventListener('wheel', wheel)
+      stage.removeEventListener('pointermove', hoverMove)
     }
   }, [])
 
@@ -203,6 +251,20 @@ export default function Room(props) {
             />
           )
         })}
+        {view && (
+          <button
+            ref={petButtonRef}
+            type="button"
+            className="spot"
+            data-label={petName}
+            aria-label={`Pet ${petName}`}
+            onClick={() => petPet(petRef.current)}
+            onPointerEnter={e => e.pointerType === 'mouse' && onHover('pet')}
+            onPointerLeave={() => onHover(null)}
+            onFocus={e => e.currentTarget.matches(':focus-visible') && onHover('pet')}
+            onBlur={() => onHover(null)}
+          />
+        )}
       </div>
     </div>
   )

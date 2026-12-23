@@ -23,6 +23,7 @@ export const HOTSPOTS = {
   clock: { x: CLOCK.x - 4, y: CLOCK.y - 4, w: CLOCK.w + 8, h: CLOCK.h + 8 },
   window: { x: GLASS.x - 6, y: GLASS.y - 6, w: GLASS.w + 12, h: GLASS.h + 12 },
   radio: { x: 212, y: 78, w: 40, h: 32 },
+  portrait: { x: 286, y: 8, w: 26, h: 33 },
 }
 
 // The sky through the window at three times of day. buildSky(t) blends
