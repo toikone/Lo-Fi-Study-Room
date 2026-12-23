@@ -34,6 +34,10 @@ npm run build    # production build in dist/
 - `src/timer/useTimer.js` is the focus timer. It stores an end time instead of counting ticks, so it stays accurate in a background tab, and saves itself to the browser so a reload carries on. `src/timer/chime.js` makes the end-of-session chime with Web Audio.
 - `src/ui/Popover.jsx` is the small pixel panel that opens beside a thing you click; `src/ui/TimerControls.jsx` is what the clock opens, `src/ui/SoundControls.jsx` what the window, stove and mug open, `src/ui/RadioControls.jsx` what the radio opens, and `src/ui/PetControls.jsx` what the portrait opens.
 
+## Design skills
+
+`.claude/skills/` holds the Claude Code skills used for design work on this project (Impeccable, Anthropic's frontend-design, 21st, and Motion's animate and css-spring), with their sources, versions and licenses listed in [its README](.claude/skills/README.md).
+
 ## Using the room
 
 | Thing in the room | What it does |
