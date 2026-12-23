@@ -79,3 +79,16 @@ Pick a cat (Mochi), a dog (Biscuit) or a hamster (Peanut) from the portrait on t
 - [ ] **6. Music:** the radio as a Spotify player; paste or drop links to make cassettes; queue; focus and break tapes
 - [ ] **7. Ship it:** save to the browser, installable app, deploy
 - [ ] **8. Later:** optional accounts and sync across devices
+
+### Polish later
+
+Things that work but need another pass once the skeleton is done:
+
+- **Pixel art:** tidy the sprites, e.g. pet poses and outlines, the stove.
+- **Lo-fi tape variety:** tracks sound too alike, mostly the same beat with a different rhythm. Ideas:
+  - more drum kits and patterns (rimshots, shakers, brushes, half-time)
+  - more instruments (guitar, muted trumpet, pads, plucks)
+  - song sections that change more
+  - varied tempo ranges and moods
+  - real sampled loops
+- **Ambient sounds:** tune them by ear, e.g. the café murmur. Swap in free recorded loops if any don't feel cozy enough.
