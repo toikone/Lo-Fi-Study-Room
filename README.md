@@ -104,8 +104,20 @@ Pick a cat (Mochi), a dog (Biscuit) or a hamster (Peanut) from the portrait on t
 - [x] **Lo-fi tape:** the radio composes endless lo-fi as it plays, so there's always music without needing an account
 - [x] **5. Progress:** streaks on a wall calendar, a heart meter and bond levels, six room unlocks, daily presents with trinkets for the windowsill
 - [ ] **6. Music:** the radio as a Spotify player; paste or drop links to make cassettes; queue; focus and break tapes
-- [ ] **7. Ship it:** save to the browser, installable app, deploy
-- [ ] **8. Later:** optional accounts and sync across devices
+- [ ] **Beans and the shop:** see the plan below
+- [ ] **7. Ship it:** save to the browser, installable app, deploy; a room postcard to share, and "visit my room" links
+- [ ] **8. Later:** optional accounts and sync across devices; trading, friends and leaderboards
+
+### Plan: beans and the shop
+
+Studying earns **beans** to spend on things for your room, and rare things are worth showing off.
+
+- **Earning:** only finished focus sessions pay (about 1 bean per minute focused), with bonuses for streaks and the daily present and a daily cap, so leaving the timer running doesn't pay. Beans are never sold for real money.
+- **Shop:** furniture, plants (some that grow as you study), new pets and pet accessories, posters, rugs, wallpaper and window views.
+- **Rarity:** common items in the shop; rare ones only from presents and streak milestones; seasonal ones that leave when the season does.
+- **Free placement:** drag what you own anywhere in the room. Pets need to know about placed things: what they can stand on, and what they walk around.
+- **What you already have:** step 5's unlocks and trinkets become items you own.
+- **Trading** waits for accounts (step 8): until a server keeps track of who owns what, items in the browser could be copied or made up.
 
 ### Polish later
 
