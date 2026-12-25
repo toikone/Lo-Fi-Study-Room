@@ -10,6 +10,11 @@ import { useRadio } from './music/useRadio.js'
 import PetControls from './ui/PetControls.jsx'
 import { useTimer, formatTime, MODES } from './timer/useTimer.js'
 import { SPECIES, petName } from './pets/species.js'
+import { useProgress } from './progress/useProgress.js'
+import { bondName } from './progress/progress.js'
+import ProgressControls from './ui/ProgressControls.jsx'
+import GiftControls from './ui/GiftControls.jsx'
+import Toast from './ui/Toast.jsx'
 
 const APP_NAME = 'Lo-Fi Study Room'
 const HINT_KEY = 'lofi-study-room:hint-seen'
@@ -31,7 +36,8 @@ function loadPet() {
 // The whole app is the room. Things in it are the controls: the wall clock
 // is the timer, the window is the weather (rain, thunder, wind), the stove
 // is a crackling fire, the mug is café chatter, the radio plays lo-fi,
-// and the portrait picks your pet. Their controls only appear when you click them.
+// the portrait picks your pet, the calendar keeps your streak, and a present
+// waits on the floor each day. Their controls only appear when you click them.
 export default function App() {
   const sounds = useSounds()
   const { levels, muted, problem, toggleMute } = sounds
@@ -41,12 +47,13 @@ export default function App() {
   const [hint, setHint] = useState(() => !store.get(HINT_KEY))
   const [pet, setPet] = useState(loadPet)
   const timer = useTimer()
-  const { mode, running, remaining, duration, progress, cycle, settings, total, toggle } = timer
+  const { mode, running, remaining, duration, progress: elapsed, cycle, settings, total, toggle } = timer
   const time = formatTime(remaining)
+  const progress = useProgress({ total, todayCount: timer.todayCount, focus: settings.focus })
   const started = remaining < duration
 
   // Focus: night drifting to pre-dawn (0 -> 1). Breaks: pre-dawn to morning (1 -> 2).
-  const sky = mode === 'focus' ? progress : 1 + progress
+  const sky = mode === 'focus' ? elapsed : 1 + elapsed
 
   useEffect(() => store.set(PET_KEY, JSON.stringify(pet)), [pet])
 
@@ -121,8 +128,14 @@ export default function App() {
     { id: 'stove', label: 'Fire', description: 'Wood stove: fire sounds' },
     { id: 'mug', label: 'Café', description: 'Mug: café sounds' },
     { id: 'radio', label: 'Radio', description: `Radio: lo-fi music, ${radio.playing ? `playing ${radio.title}` : 'off'}` },
-    { id: 'portrait', label: 'Pets', description: `Portrait of ${name}: choose and name your pet` },
+    { id: 'portrait', label: 'Pets', description: `Portrait of ${name}: choose and name your pet. ${bondName(progress.bond)}, ${progress.hearts} of 10 hearts` },
+    { id: 'calendar', label: 'Progress', description: `Calendar: ${progress.streak}-day streak, your week and your collection` },
   ]
+  // Today's present stays clickable while its panel is open, so the panel keeps its place.
+  if (progress.giftReady || open?.id === 'gift') spots.push({ id: 'gift', label: 'Gift', description: 'A present on the floor: open it' })
+  const news = progress.news[0]
+  const newsText = news?.kind === 'unlock' ? `New in your room: ${news.unlock.label}`
+    : news?.kind === 'bond' ? `You and ${name} are now ${bondName(news.level).toLowerCase()}` : null
 
   const touch = window.matchMedia('(hover: none)').matches
   const muteButton = <MuteButton muted={muted} onToggle={toggleMute} />
@@ -151,6 +164,16 @@ export default function App() {
         petName={name}
         activity={activity}
         celebrateKey={total}
+        progress={{
+          unlocked: progress.unlocked,
+          trinkets: progress.trinkets,
+          streak: progress.streak,
+          studiedToday: progress.studiedToday,
+          week: progress.week,
+          hearts: progress.hearts,
+          giftShown: progress.giftReady,
+        }}
+        onPet={progress.pet}
       />
 
       {open?.id === 'clock' && (
@@ -191,11 +214,27 @@ export default function App() {
           <PetControls
             species={pet.species}
             names={pet.names}
+            hearts={progress.hearts}
+            bond={progress.bond}
             onSpecies={species => setPet(p => ({ ...p, species }))}
             onName={(species, value) => setPet(p => ({ ...p, names: { ...p.names, [species]: value } }))}
           />
         </Popover>
       )}
+
+      {open?.id === 'calendar' && (
+        <Popover anchor={open.el} title="Your progress" onClose={close}>
+          <ProgressControls progress={progress} />
+        </Popover>
+      )}
+
+      {open?.id === 'gift' && (
+        <Popover anchor={open.el} title="Today's present" onClose={close}>
+          <GiftControls ready={progress.giftReady} onOpen={progress.openGift} petName={name} />
+        </Popover>
+      )}
+
+      <Toast text={newsText} onDone={progress.dismissNews} />
 
       {hint && (
         <div className="hint" role="note">

@@ -8,6 +8,7 @@ import {
 import { weather } from '../sound/engine.js'
 import { createPet, setSpecies, updatePet, petPet, callPet } from '../pets/brain.js'
 import { drawPet, drawPetBehind, drawPetFront, drawPetFx, drawPortrait } from '../pets/draw.js'
+import { drawProgress, drawProgressLights, drawHeartMeter } from '../progress/draw.js'
 
 // The sky layer is rebuilt in steps of 1/SKY_STEPS, which keeps the light
 // change looking like pixel art and avoids redrawing it every frame.
@@ -54,7 +55,8 @@ function fit(vw, vh) {
 //   petSpecies - 'cat' | 'dog' | 'hamster';  petName - shown on hover
 //   activity   - 'study' | 'break' | 'free' (see pets/brain.js)
 //   celebrateKey - number of finished sessions; the pet celebrates when it goes up
-//   onHover(id|null), onSpot(id, buttonElement), onBackground(), onPan()
+//   progress   - { unlocked, trinkets, streak, studiedToday, week, giftShown, hearts } (see progress/draw.js)
+//   onHover(id|null), onSpot(id, buttonElement), onBackground(), onPan(), onPet()
 export default function Room(props) {
   const { spots, onHover, onSpot, petName } = props
   const stageRef = useRef(null)
@@ -174,7 +176,7 @@ export default function Room(props) {
       const dt = still ? 0 : Math.min(0.05, Math.max(0, (now - last) / 1000))
       last = now
       t += dt
-      const { clock, clockState, rain, wind, fire, music, muted, sky, hover, petSpecies } = live.current
+      const { clock, clockState, rain, wind, fire, music, muted, sky, hover, petSpecies, progress } = live.current
       const flash = still ? 0 : flashAmount((now - weather.flashAt) / 1000, weather.strength)
       if (petSpecies !== pet.species) setSpecies(pet, petSpecies)
       updatePet(pet, dt, env())
@@ -193,16 +195,19 @@ export default function Room(props) {
       drawRain(g, drops, rain, dt, rand, wind)
       drawLightningSky(g, flash)
       g.drawImage(roomLayer, cam.area.x, cam.area.y)
+      drawProgress(g, progress, t)
       drawStoveFire(g, fire, t)
       drawDaylight(g, Math.max(0, skyShown - 1), cam.area)
       drawLampGlow(g, t)
       drawStoveGlow(g, fire, t)
+      drawProgressLights(g, progress, t)
       drawLightningRoom(g, flash, cam.area)
       drawClock(g, clock, clockState, t)
       drawSteam(g, t)
       if (music) drawRadioPlaying(g, t)
       if (muted) drawMuted(g)
       drawPortrait(g, pet.species)
+      drawHeartMeter(g, progress.hearts)
       drawPetBehind(g, pet, t)
       drawPet(g, pet, t)
       drawPetFront(g, pet)
@@ -270,7 +275,10 @@ export default function Room(props) {
             className="spot"
             data-label={petName}
             aria-label={`Pet ${petName}`}
-            onClick={() => petPet(petRef.current)}
+            onClick={() => {
+              petPet(petRef.current)
+              live.current.onPet?.()
+            }}
             onPointerEnter={e => e.pointerType === 'mouse' && onHover('pet')}
             onPointerLeave={() => onHover(null)}
             onFocus={e => e.currentTarget.matches(':focus-visible') && onHover('pet')}

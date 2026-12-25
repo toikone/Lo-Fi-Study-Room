@@ -31,8 +31,12 @@ npm run build    # production build in dist/
   - `engine.js` plays the loops at your levels, rolls thunder at random (with a lightning flash for the room to draw), and mutes.
   - `useSounds.js` keeps the levels in React and in the browser, and has the ready-made mixes. `audio.js` is the one audio context the chime shares.
 - `src/music/lofi.js` is the radio's built-in tape: lo-fi hip hop composed as it plays. Each track picks a key, tempo, swing and jazzy chord progression, then plays an FM electric piano, bass, dusty swung drums and a sometimes-melody over vinyl crackle, with tape wobble and a muffled top end. Notes are scheduled slightly ahead with Web Audio so the timing stays tight. `src/music/useRadio.js` keeps the radio on or off and its volume, saved in the browser.
+- `src/progress/` is progress, saved in the browser:
+  - `progress.js` holds the rules as plain functions: streaks from the days you studied, the heart meter and bond levels, what unlocks when, and what's in each day's present.
+  - `useProgress.js` keeps it in React, counts sessions as the timer finishes them (including any that finished while the page was closed), and lines up announcements.
+  - `draw.js` draws it into the room: the wall calendar, the hearts under the portrait, the unlocked things, the trinkets on the sill and the present.
 - `src/timer/useTimer.js` is the focus timer. It stores an end time instead of counting ticks, so it stays accurate in a background tab, and saves itself to the browser so a reload carries on. `src/timer/chime.js` makes the end-of-session chime with Web Audio.
-- `src/ui/Popover.jsx` is the small pixel panel that opens beside a thing you click; `src/ui/TimerControls.jsx` is what the clock opens, `src/ui/SoundControls.jsx` what the window, stove and mug open, `src/ui/RadioControls.jsx` what the radio opens, and `src/ui/PetControls.jsx` what the portrait opens.
+- `src/ui/Popover.jsx` is the small pixel panel that opens beside a thing you click; `src/ui/TimerControls.jsx` is what the clock opens, `src/ui/SoundControls.jsx` what the window, stove and mug open, `src/ui/RadioControls.jsx` what the radio opens, `src/ui/PetControls.jsx` what the portrait opens, `src/ui/ProgressControls.jsx` what the calendar opens, and `src/ui/GiftControls.jsx` what the present opens.
 
 ## Design skills
 
@@ -47,7 +51,9 @@ npm run build    # production build in dist/
 | Wood stove | A crackling fire. The flames grow as you turn it up. |
 | Mug | Café murmur, with cups clinking. |
 | Radio | A lo-fi tape the radio makes up as it plays: play, pause, next track, volume. While it plays, notes float up and your pet bops along. Spotify and your own cassettes come in step 6. |
-| Portrait | Your pet's picture. Click it to switch between the cat, dog and hamster, or rename them. |
+| Portrait | Your pet's picture, with its heart meter underneath. Click it to switch between the cat, dog and hamster, or rename them. |
+| Calendar | Your streak, in red once you've studied today, with a dot for each of the last seven days. Click it for your week, totals, what you've unlocked and your trinkets. |
+| Present | Waits on the floor once a day. Click it to open it. |
 | The pet | Click it to pet it. Click anywhere else in the room and it comes over. |
 
 The window also has ready-made mixes (Rainy night, Storm, Cabin, Café, Clear night). Moving any slider saves **Your mix**, so trying a ready-made one never loses the levels you tuned. The speaker in each sound panel's header mutes everything, and <kbd>M</kbd> does the same from anywhere; while muted, a crossed-out speaker shows above the radio. Sound starts after your first click or key press, because browsers don't allow it sooner; if the browser can't play sound at all, the panels say so.
@@ -71,6 +77,23 @@ Pick a cat (Mochi), a dog (Biscuit) or a hamster (Peanut) from the portrait on t
 - **When you finish a session** it jumps for joy.
 - Each animal gets around differently. The cat goes everywhere: floor, chair, desk, window sill, even the bookshelf. The dog sticks to the floor and the chair. The hamster stays on the desk and runs in its wheel.
 
+## Progress
+
+- **Streak:** days in a row with at least one finished focus session. Until you finish one today, yesterday's streak is still alive.
+- **Hearts:** a finished focus session gives your pet 2 hearts, a daily present 1, and petting 1 (up to 3 times a day). Ten fill the meter and raise your bond: Just met, Friends, Good friends, Best friends, Inseparable. Your pets share the meter.
+- **Unlocks for the room,** kept for good once earned:
+
+  | Unlock | How |
+  |---|---|
+  | Cozy rug | Finish your first focus session |
+  | String lights | Finish 3 focus sessions |
+  | Moon poster | Study 2 days in a row |
+  | Floor cushion | Fill the heart meter once |
+  | Desk flower | Finish 10 focus sessions |
+  | Glow stars | Study 5 days in a row |
+
+- **Daily present:** one a day on the floor by the desk. Each holds one of 12 trinkets for the windowsill; once you have them all, a short note and extra hearts.
+
 ## Roadmap
 
 - [x] **1. Room:** React + Vite set up; room drawn with animated rain, lamp, steam and a placeholder cat; rain slider
@@ -79,7 +102,7 @@ Pick a cat (Mochi), a dog (Biscuit) or a hamster (Peanut) from the portrait on t
 - [x] **3. Pets:** cat, dog and hamster you can swap and name; they nap while you focus, play on breaks, roam and jump between surfaces, follow you, and celebrate finished sessions
 - [x] **4. Sounds:** rain, thunder, wind, fire and café, made in code and played through the window, stove and mug; mixes and mute
 - [x] **Lo-fi tape:** the radio composes endless lo-fi as it plays, so there's always music without needing an account
-- [ ] **5. Progress:** heart meter, unlocks (accessories and room items), streaks, daily gifts
+- [x] **5. Progress:** streaks on a wall calendar, a heart meter and bond levels, six room unlocks, daily presents with trinkets for the windowsill
 - [ ] **6. Music:** the radio as a Spotify player; paste or drop links to make cassettes; queue; focus and break tapes
 - [ ] **7. Ship it:** save to the browser, installable app, deploy
 - [ ] **8. Later:** optional accounts and sync across devices

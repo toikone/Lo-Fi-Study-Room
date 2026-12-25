@@ -28,6 +28,8 @@ export const HOTSPOTS = {
   portrait: { x: 286, y: 8, w: 26, h: 33 },
   stove: { x: 15, y: 104, w: 38, h: 52 },
   mug: { x: 190, y: 89, w: 22, h: 20 },
+  calendar: { x: 151, y: 61, w: 28, h: 28 },
+  gift: { x: 173, y: 143, w: 24, h: 21 },
 }
 
 // The sky through the window at three times of day. buildSky(t) blends
