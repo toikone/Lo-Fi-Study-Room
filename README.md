@@ -30,7 +30,7 @@ npm run build    # production build in dist/
   - `synth.js` renders each sound once, offline, when it's first needed: filtered noise and oscillators that drift over time, with drops, crackles and cup clinks added sample by sample. The end of each loop is crossfaded into its start so it repeats without a click.
   - `engine.js` plays the loops at your levels, rolls thunder at random (with a lightning flash for the room to draw), and mutes.
   - `useSounds.js` keeps the levels in React and in the browser, and has the ready-made mixes. `audio.js` is the one audio context the chime shares.
-- `src/music/lofi.js` is the radio's built-in tape: lo-fi hip hop composed as it plays. Each track picks a key, tempo, swing and jazzy chord progression, then plays an FM electric piano, bass, dusty swung drums and a sometimes-melody over vinyl crackle, with tape wobble and a muffled top end. Notes are scheduled slightly ahead with Web Audio so the timing stays tight. `src/music/useRadio.js` keeps the radio on or off and its volume, saved in the browser.
+- `src/music/lofi.js` is the radio's built-in tape: lo-fi hip hop composed as it plays. Each track picks a key, tempo, swing and jazzy chord progression, then plays an FM electric piano, bass, dusty swung drums and a sometimes-melody over vinyl crackle, with tape wobble and a muffled top end. Notes are scheduled slightly ahead with Web Audio so the timing stays tight. `src/music/spotify.js` handles Spotify cassettes: it finds Spotify links in pasted text and plays them through Spotify's embedded player (its iFrame API), one player for the whole app that the radio panel shows while it's open. `src/music/useRadio.js` is the radio itself: which cassette is in it, on or off, volume, your cassettes and your focus and break tapes, saved in the browser.
 - `src/progress/` is progress, saved in the browser:
   - `progress.js` holds the rules as plain functions: streaks from the days you studied, the heart meter and bond levels, what unlocks when, and what's in each day's present.
   - `useProgress.js` keeps it in React, counts sessions as the timer finishes them (including any that finished while the page was closed), and lines up announcements.
@@ -50,7 +50,7 @@ npm run build    # production build in dist/
 | Window | The weather: rain, thunder (with lightning) and wind (which slants the rain). |
 | Wood stove | A crackling fire. The flames grow as you turn it up. |
 | Mug | Café murmur, with cups clinking. |
-| Radio | A lo-fi tape the radio makes up as it plays: play, pause, next track, volume. While it plays, notes float up and your pet bops along. Spotify and your own cassettes come in step 6. |
+| Radio | Plays a cassette: the built-in lo-fi tape, or Spotify links you've added. Pick cassettes, add links and set focus and break tapes in its panel. While it plays, notes float up and your pet bops along. Your cassettes stack up beside it. |
 | Portrait | Your pet's picture, with its heart meter underneath. Click it to switch between the cat, dog and hamster, or rename them. |
 | Calendar | Your streak, in red once you've studied today, with a dot for each of the last seven days. Click it for your week, totals, what you've unlocked and your trinkets. |
 | Present | Waits on the floor once a day. Click it to open it. |
@@ -76,6 +76,18 @@ Pick a cat (Mochi), a dog (Biscuit) or a hamster (Peanut) from the portrait on t
 - **When the timer isn't running** it's awake but lazy, and sometimes takes a short nap.
 - **When you finish a session** it jumps for joy.
 - Each animal gets around differently. The cat goes everywhere: floor, chair, desk, window sill, even the bookshelf. The dog sticks to the floor and the chair. The hamster stays on the desk and runs in its wheel.
+
+## Cassettes
+
+Any Spotify song, album, playlist or podcast link can become a cassette for the radio:
+
+- **Paste** a link anywhere in the room (<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>V</kbd>), **drop** one on it (dragging a song out of the Spotify app works), or type it into the field in the radio's panel. Use Spotify's Share, then Copy link; short `spotify.link` links need opening first.
+- Cassettes get their real names from Spotify, show up on your shelf in the radio panel and stack up on the desk. You can keep 12.
+- Spotify plays through its own small player, shown in the radio panel while it's open and tucked away when it's closed, so the music keeps going. Signed in to Spotify in that browser you hear whole songs; otherwise 30-second previews. Its volume is Spotify's own; <kbd>M</kbd> pauses it along with the room.
+- **Focus and break tapes:** pick a cassette for focus and one for breaks, and the radio swaps them when the timer changes over.
+- The built-in lo-fi tape is always there and needs nothing.
+
+Spotify only loads on a real website, so it can't play in a preview page that blocks other sites; cassettes stay saved until it can.
 
 ## Progress
 
@@ -103,7 +115,7 @@ Pick a cat (Mochi), a dog (Biscuit) or a hamster (Peanut) from the portrait on t
 - [x] **4. Sounds:** rain, thunder, wind, fire and café, made in code and played through the window, stove and mug; mixes and mute
 - [x] **Lo-fi tape:** the radio composes endless lo-fi as it plays, so there's always music without needing an account
 - [x] **5. Progress:** streaks on a wall calendar, a heart meter and bond levels, six room unlocks, daily presents with trinkets for the windowsill
-- [ ] **6. Music:** the radio as a Spotify player; paste or drop links to make cassettes; queue; focus and break tapes
+- [x] **6. Music:** paste or drop Spotify links to make cassettes; they play through Spotify's player in the radio; focus and break tapes
 - [ ] **Beans and the shop:** see the plan below
 - [ ] **7. Ship it:** save to the browser, installable app, deploy; a room postcard to share, and "visit my room" links
 - [ ] **8. Later:** optional accounts and sync across devices; trading, friends and leaderboards

@@ -6,7 +6,8 @@ import SoundControls from './ui/SoundControls.jsx'
 import { useSounds } from './sound/useSounds.js'
 import RadioControls from './ui/RadioControls.jsx'
 import MuteButton from './ui/MuteButton.jsx'
-import { useRadio } from './music/useRadio.js'
+import { useRadio, MAX_CASSETTES } from './music/useRadio.js'
+import { parseSpotify } from './music/spotify.js'
 import PetControls from './ui/PetControls.jsx'
 import { useTimer, formatTime, MODES } from './timer/useTimer.js'
 import { SPECIES, petName } from './pets/species.js'
@@ -41,7 +42,7 @@ function loadPet() {
 export default function App() {
   const sounds = useSounds()
   const { levels, muted, problem, toggleMute } = sounds
-  const radio = useRadio()
+  const radio = useRadio({ muted })
   const [hover, setHover] = useState(null)
   const [open, setOpen] = useState(null) // { id, el }
   const [hint, setHint] = useState(() => !store.get(HINT_KEY))
@@ -49,6 +50,9 @@ export default function App() {
   const timer = useTimer()
   const { mode, running, remaining, duration, progress: elapsed, cycle, settings, total, toggle } = timer
   const time = formatTime(remaining)
+  const [notes, setNotes] = useState([]) // short messages for the toast
+  const [toastKey, setToastKey] = useState(0)
+  const say = useCallback(text => setNotes(n => [...n, text]), [])
   const progress = useProgress({ total, todayCount: timer.todayCount, focus: settings.focus })
   const started = remaining < duration
 
@@ -56,6 +60,60 @@ export default function App() {
   const sky = mode === 'focus' ? elapsed : 1 + elapsed
 
   useEffect(() => store.set(PET_KEY, JSON.stringify(pet)), [pet])
+
+  // Turn a pasted or dropped Spotify link into a cassette.
+  // Returns { ok, message }; play = put it straight in the radio.
+  const { add: addCassette, choose: chooseCassette, tapeFor } = radio
+  const addLink = useCallback((text, { play = false } = {}) => {
+    const link = parseSpotify(text)
+    if (!link) return { ok: false, message: "That doesn't look like a Spotify link. Copy one from Share, then Copy link, in Spotify." }
+    if (link.error === 'short') return { ok: false, message: "That's a short link. Open it in Spotify, then copy the full open.spotify.com link." }
+    const result = addCassette(link)
+    if (result.full) return { ok: false, message: `Your shelf holds ${MAX_CASSETTES} cassettes. Remove one first.` }
+    if (play) chooseCassette(result.cassette.id)
+    return {
+      ok: true,
+      message: result.added ? `New cassette: ${result.cassette.label}.${play ? '' : ' Pick it on the radio.'}` : `${result.cassette.label} is already on your shelf.`,
+    }
+  }, [addCassette, chooseCassette])
+
+  // Paste or drop a Spotify link anywhere in the room (not into a text field).
+  useEffect(() => {
+    const field = t => t instanceof Element && t.closest('input, textarea, [contenteditable]')
+    const take = text => {
+      const link = parseSpotify(text)
+      if (!link) return false
+      say(addLink(text).message)
+      return true
+    }
+    const onPaste = e => {
+      if (field(e.target)) return
+      if (take(e.clipboardData?.getData('text') ?? '')) e.preventDefault()
+    }
+    const onDragOver = e => {
+      if ([...(e.dataTransfer?.types ?? [])].some(t => t === 'text/uri-list' || t === 'text/plain')) e.preventDefault()
+    }
+    const onDrop = e => {
+      const text = e.dataTransfer?.getData('text/uri-list') || e.dataTransfer?.getData('text/plain') || ''
+      if (parseSpotify(text)) {
+        e.preventDefault()
+        take(text)
+      }
+    }
+    window.addEventListener('paste', onPaste)
+    window.addEventListener('dragover', onDragOver)
+    window.addEventListener('drop', onDrop)
+    return () => {
+      window.removeEventListener('paste', onPaste)
+      window.removeEventListener('dragover', onDragOver)
+      window.removeEventListener('drop', onDrop)
+    }
+  }, [addLink, say])
+
+  // Focus and break tapes: swap the cassette when the timer changes over.
+  useEffect(() => {
+    tapeFor(mode === 'focus' ? 'focus' : 'break')
+  }, [mode, tapeFor])
 
   // What the pet should be up to: napping once a focus session has started,
   // playing on breaks, lazing about when the timer hasn't started.
@@ -127,7 +185,7 @@ export default function App() {
     { id: 'window', label: 'Weather', description: 'Window: rain, thunder and wind' },
     { id: 'stove', label: 'Fire', description: 'Wood stove: fire sounds' },
     { id: 'mug', label: 'Café', description: 'Mug: café sounds' },
-    { id: 'radio', label: 'Radio', description: `Radio: lo-fi music, ${radio.playing ? `playing ${radio.title}` : 'off'}` },
+    { id: 'radio', label: 'Radio', description: `Radio: ${radio.cassette ? radio.cassette.label : 'lo-fi tape'}, ${radio.playing ? 'playing' : 'off'}. Cassettes and Spotify links` },
     { id: 'portrait', label: 'Pets', description: `Portrait of ${name}: choose and name your pet. ${bondName(progress.bond)}, ${progress.hearts} of 10 hearts` },
     { id: 'calendar', label: 'Progress', description: `Calendar: ${progress.streak}-day streak, your week and your collection` },
   ]
@@ -136,6 +194,13 @@ export default function App() {
   const news = progress.news[0]
   const newsText = news?.kind === 'unlock' ? `New in your room: ${news.unlock.label}`
     : news?.kind === 'bond' ? `You and ${name} are now ${bondName(news.level).toLowerCase()}` : null
+  const toastText = newsText ?? notes[0] ?? null
+  const { dismissNews } = progress
+  const toastDone = useCallback(() => {
+    if (newsText) dismissNews()
+    else setNotes(n => n.slice(1))
+    setToastKey(k => k + 1)
+  }, [newsText, dismissNews])
 
   const touch = window.matchMedia('(hover: none)').matches
   const muteButton = <MuteButton muted={muted} onToggle={toggleMute} />
@@ -150,7 +215,8 @@ export default function App() {
         rain={levels.rain / 100}
         wind={levels.wind / 100}
         fire={levels.fire / 100}
-        music={radio.playing && !muted && !problem}
+        music={radio.playing && !muted && (Boolean(radio.cassette) || !problem)}
+        cassettes={radio.cassettes.map(c => c.color)}
         muted={muted}
         sky={sky}
         spots={spots}
@@ -205,7 +271,7 @@ export default function App() {
 
       {open?.id === 'radio' && (
         <Popover anchor={open.el} title="Radio" onClose={close} actions={muteButton}>
-          <RadioControls radio={radio} problem={problem} />
+          <RadioControls radio={radio} problem={problem} touch={touch} onAdd={addLink} />
         </Popover>
       )}
 
@@ -234,7 +300,7 @@ export default function App() {
         </Popover>
       )}
 
-      <Toast text={newsText} onDone={progress.dismissNews} />
+      <Toast key={toastKey} text={toastText} onDone={toastDone} />
 
       {hint && (
         <div className="hint" role="note">

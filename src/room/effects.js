@@ -58,6 +58,16 @@ export function drawRadioPlaying(g, t) {
   g.globalAlpha = 1
 }
 
+// ---- Cassettes stacked on the desk beside the radio ------------------------------------
+export function drawCassettes(g, colors) {
+  colors.slice(0, 5).forEach((col, i) => {
+    const y = 104 - i * 3
+    rect(g, 244, y, 12, 3, C.edge)
+    rect(g, 245, y, 10, 2, col)
+    rect(g, 247, y, 6, 1, 'rgba(255,255,255,.35)')
+  })
+}
+
 // ---- Muted: a small crossed-out speaker above the radio ---------------------------
 const MUTED = ['000100000', '001100000', '111101010', '111100100', '111101010', '001100000', '000100000']
 let mutedSprite
